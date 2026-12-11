@@ -1,310 +1,324 @@
 <script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+
 definePageMeta({
   colorMode: 'light'
 })
 
-// Embedded fallback JSON data for data integrity and reliability
-const rawEmbeddedData = {
-  "longitude": 72.98000669999999,
-  "latitude": 33.642218299999996,
-  "longtitude": 72.98000669999999,
-  "input_id": "18727e5f-a6e1-4c26-a87f-c43b0f5b8866",
-  "link": "https://www.google.com/maps/place/Arwa+Dental+Surgery/data=!4m7!3m6!1s0x38df979744b55ac7:0xa73d353297ed2258!8m2!3d33.6422183!4d72.9800067!16s%2Fg%2F11jzwsfn2f!19sChIJx1q1RJeX3zgRWCLtlzI1Pac?authuser=0&hl=en&g_ep=EgoyMDI2MTIwMi4wIJJjKgBIAVAD&rclk=1",
-  "cid": "12050846669326852696",
-  "title": "Arwa Dental Surgery",
-  "categories": ["Dentist"],
-  "category": "Dentist",
-  "address": "commercial and residential plaza, Zubair Shah Rd, near Nust university, opposite golden era hostel in JK, H-13, Islamabad, 45000, Pakistan",
-  "open_hours": {
-    "Friday": ["Closed"],
-    "Monday": ["11 AM–10 PM"],
-    "Saturday": ["11 AM–10 PM"],
-    "Sunday": ["11 AM–10 PM"],
-    "Thursday": ["11 AM–10 PM"],
-    "Tuesday": ["11 AM–10 PM"],
-    "Wednesday": ["11 AM–10 PM"]
-  },
-  "phone": "+92 304 7666558",
-  "plus_code": "JXRJ+V2 Islamabad, Pakistan",
-  "review_count": 141,
-  "review_rating": 5,
-  "reviews_per_rating": {
-    "1": 0,
-    "2": 0,
-    "3": 0,
-    "4": 1,
-    "5": 140
-  },
-  "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLevCJINHdHRZRRMu3mMPlKeis-oueB9ci7r-XfY_V_yY5iSomiMCuCh_H76NM6ajhAShecwSabRV710SzrPZ0ZjF1UPCjg2SZRROmDagc_SuPH_CF3gOgk44omOMLlR97Yox63X=w426-h240-k-no",
-  "timezone": "Asia/Karachi",
-  "place_id": "ChIJx1q1RJeX3zgRWCLtlzI1Pac",
-  "images": [],
-  "order_online": [
+// Defensive helper functions
+function cleanString(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const result = value.trim().replace(/\s+/g, ' ')
+  if (!result || result.toLowerCase() === 'n/a') return ''
+  return result
+}
+
+function safeArray<T = unknown>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : []
+}
+
+function safeNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
+
+// Embedded Fallback Data
+const embeddedData = {
+  longitude: 72.98000669999999,
+  latitude: 33.642218299999996,
+  title: "Arwa Dental Surgery",
+  category: "Dentist",
+  categories: ["Dentist"],
+  address: "commercial and residential plaza, Zubair Shah Rd, near Nust university, opposite golden era hostel in JK, H-13, Islamabad, 45000, Pakistan",
+  phone: "+92 304 7666558",
+  plus_code: "JXRJ+V2 Islamabad, Pakistan",
+  review_count: 141,
+  review_rating: 5,
+  reviews_per_rating: { "1": 0, "2": 0, "3": 0, "4": 1, "5": 140 },
+  thumbnail: "https://lh3.googleusercontent.com/grass-cs/AABkmLevCJINHdHRZRRMu3mMPlKeis-oueB9ci7r-XfY_V_yY5iSomiMCuCh_H76NM6ajhAShecwSabRV710SzrPZ0ZjF1UPCjg2SZRROmDagc_SuPH_CF3gOgk44omOMLlR97Yox63X=w426-h240-k-no",
+  timezone: "Asia/Karachi",
+  place_id: "ChIJx1q1RJeX3zgRWCLtlzI1Pac",
+  link: "https://www.google.com/maps/place/Arwa+Dental+Surgery/data=!4m7!3m6!1s0x38df979744b55ac7:0xa73d353297ed2258!8m2!3d33.6422183!4d72.9800067!16s%2Fg%2F11jzwsfn2f!19sChIJx1q1RJeX3zgRWCLtlzI1Pac?authuser=0&hl=en&g_ep=EgoyMDI2MTIwMi4wIJJjKgBIAVAD&rclk=1",
+  order_online: [
     {
-      "link": "https://hcloud.pk/admin/patients",
-      "source": "hcloud.pk"
+      link: "https://hcloud.pk/admin/patients",
+      source: "hcloud.pk"
     }
   ],
-  "complete_address": {
-    "borough": "H-13",
-    "street": "commercial and residential plaza, Zubair Shah Rd, near Nust university, opposite golden era hostel in JK",
-    "city": "Islamabad",
-    "postal_code": "45000",
-    "state": "",
-    "country": "PK"
+  complete_address: {
+    borough: "H-13",
+    street: "commercial and residential plaza, Zubair Shah Rd, near Nust university, opposite golden era hostel in JK",
+    city: "Islamabad",
+    postal_code: "45000",
+    state: "",
+    country: "PK"
   },
-  "about": [
+  about: [
     {
-      "id": "accessibility",
-      "name": "Accessibility",
-      "options": [
-        {
-          "name": "Wheelchair accessible entrance",
-          "enabled": true
-        },
-        {
-          "name": "Wheelchair accessible parking lot",
-          "enabled": true
-        }
+      id: "accessibility",
+      name: "Accessibility",
+      options: [
+        { name: "Wheelchair accessible entrance", enabled: true },
+        { name: "Wheelchair accessible parking lot", enabled: true }
       ]
     }
   ],
-  "user_reviews": [
+  user_reviews: [
     {
-      "Name": "Asad Khan",
-      "ProfilePicture": "https://lh3.googleusercontent.com/a-/ALV-UjVpa2lznIDpULzZE0LwS_ziRrJCyxZ_KePrFWdrDsCoVHKex-kt=s120-c-rp-mo-br100",
-      "Rating": 5,
-      "Description": "Had a great experience at Arwa Dental Surgery! Dr. Wajahat Ullah examined us first, explained every detail of the procedures clearly, and stayed right there assisting throughout. Dr. Sumera did my first scaling and polishing with full time and care, and also performed my wife's RCT smoothly. Very reasonable rates and genuinely helpful team—highly recommended!",
-      "When": "a week ago",
-      "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21SclRqSnhlbkZ4YVhodU5WTkJRa2wzVW5KSGVYYxAB",
-      "published_at": "2026-11-29T10:07:40.537292Z"
+      Name: "Asad Khan",
+      ProfilePicture: "https://lh3.googleusercontent.com/a-/ALV-UjVpa2lznIDpULzZE0LwS_ziRrJCyxZ_KePrFWdrDsCoVHKex-kt=s120-c-rp-mo-br100",
+      Rating: 5,
+      Description: "Had a great experience at Arwa Dental Surgery! Dr. Wajahat Ullah examined us first, explained every detail of the procedures clearly, and stayed right there assisting throughout. Dr. Sumera did my first scaling and polishing with full time and care, and also performed my wife's RCT smoothly. Very reasonable rates and genuinely helpful team—highly recommended!",
+      When: "a week ago",
+      review_id: "Ci9DQUlRQUNvZENodHljRjlvT21SclRqSnhlbkZ4YVhodU5WTkJRa2wzVW5KSGVYYxAB",
+      published_at: "2026-11-29T10:07:40.537292Z"
     },
     {
-      "Name": "Rana Saqib Saeed",
-      "ProfilePicture": "https://lh3.googleusercontent.com/a-/ALV-UjVdNnRs_PZ-kV-kwrm-L3f-Q_aX8E3UqevsfUs5degg6P5MRHRY=s120-c-rp-mo-br100",
-      "Rating": 5,
-      "Description": "I had a great experience at Arwa Dental Clinic. Dr. Sumaira was very professional, and caring throughout my treatment. She explained everything clearly and made me feel comfortable and relaxed during my root canal. I truly appreciate her expertise, friendly attitude, and dedication to providing quality dental care.\n\nThe clinic has a welcoming environment, and the overall experience was excellent. I am very satisfied with my treatment and would highly recommend Dr. Sumaira and Arwa Dental Clinic to anyone looking for professional and reliable dental care.",
-      "When": "a month ago",
-      "review_id": "Ci9DQUlRQUNvZENodHljRjlvT25SUmJISTBOMGRNU1d4aVkwMVlVRVI2YjNKd1lVRRAB",
-      "published_at": "2026-10-30T07:02:43.428202Z"
+      Name: "Rana Saqib Saeed",
+      ProfilePicture: "https://lh3.googleusercontent.com/a-/ALV-UjVdNnRs_PZ-kV-kwrm-L3f-Q_aX8E3UqevsfUs5degg6P5MRHRY=s120-c-rp-mo-br100",
+      Rating: 5,
+      Description: "I had a great experience at Arwa Dental Clinic. Dr. Sumaira was very professional, and caring throughout my treatment. She explained everything clearly and made me feel comfortable and relaxed during my root canal. I truly appreciate her expertise, friendly attitude, and dedication to providing quality dental care.\n\nThe clinic has a welcoming environment, and the overall experience was excellent. I am very satisfied with my treatment and would highly recommend Dr. Sumaira and Arwa Dental Clinic to anyone looking for professional and reliable dental care.",
+      When: "a month ago",
+      review_id: "Ci9DQUlRQUNvZENodHljRjlvT25SUmJISTBOMGRNU1d4aVkwMVlVRVI2YjNKd1lVRRAB",
+      published_at: "2026-10-30T07:02:43.428202Z"
     },
     {
-      "Name": "Umar Taha",
-      "ProfilePicture": "https://lh3.googleusercontent.com/a-/ALV-UjWqKXM28qmHGYaiMD7eZOPmVYQOSni__9qSCPNQwW01b_s7s94=s120-c-rp-mo-br100",
-      "Rating": 5,
-      "Description": "I recently had a dental treatment from Dr. Sumaira at Arwa Dental Clinic. She is extremely professional and treated me like she was feeling my pain. Each and every step was guided and discussed in advance to enable me to know what next gonna happen. Highly recommended. Thumbs up to the whole team including Dr. Wajahat, he is a very a nice guy to be honest.",
-      "When": "2 weeks ago",
-      "review_id": "Ci9DQUlRQUNvZENodHljRjlvT21NeFQxWm5ZbEpZVDA4MlNuQjZOV0ZLY1ZsVlUwRRAB",
-      "published_at": "2026-11-22T10:12:25.291686Z"
+      Name: "Umar Taha",
+      ProfilePicture: "https://lh3.googleusercontent.com/a-/ALV-UjWqKXM28qmHGYaiMD7eZOPmVYQOSni__9qSCPNQwW01b_s7s94=s120-c-rp-mo-br100",
+      Rating: 5,
+      Description: "I recently had a dental treatment from Dr. Sumaira at Arwa Dental Clinic. She is extremely professional and treated me like she was feeling my pain.\nEach and every step was guided and discussed in advance to enable me to know what next gonna happen.\nHighly recommended. Thumbs up to the whole team including Dr. Wajahat, he is a very a nice guy to be honest.\nThank you for the services.",
+      When: "2 weeks ago",
+      review_id: "Ci9DQUlRQUNvZENodHljRjlvT21NeFQxWm5ZbEpZVDA4MlNuQjZOV0ZLY1ZsVlUwRRAB",
+      published_at: "2026-11-22T10:12:25.291686Z"
     },
     {
-      "Name": "binte ahmad",
-      "ProfilePicture": "https://lh3.googleusercontent.com/a/ACg8ocJKYoNcpyPzOfGJy_O2clce5fv4yzBhVcuM8_8JZMluaU3MGA=s120-c-rp-mo-br100",
-      "Rating": 5,
-      "Description": "I had my first-ever dental visit for scaling and polishing and I'm so satisfied! The clinic environment was very clean and hygienic. Special shout-out to Dr. Sumaira. She was really nice and made me feel comfortable throughout the procedure. Overall a great experience. Highly recommended!",
-      "When": "a month ago",
-      "review_id": "Ci9DQUlRQUNvZENodHljRjlvT2tOdWRqVkRUbmRLVDBkVGJEVmxOMEpWWlVkUFgzYxAB",
-      "published_at": "2026-10-28T09:34:34.378162Z"
+      Name: "binte ahmad",
+      ProfilePicture: "https://lh3.googleusercontent.com/a/ACg8ocJKYoNcpyPzOfGJy_O2clce5fv4yzBhVcuM8_8JZMluaU3MGA=s120-c-rp-mo-br100",
+      Rating: 5,
+      Description: "I had my first-ever dental visit for scaling and polishing and I'm so satisfied! The clinic environment was very clean and hygienic. Special shout-out to Dr.Sumaira.She was really nice and made me feel comfortable throughout the procedure. Overall a great experience. Highly recommended!",
+      When: "a month ago",
+      review_id: "Ci9DQUlRQUNvZENodHljRjlvT2tOdWRqVkRUbmRLVDBkVGJEVmxOMEpWWlVkUFgzYxAB",
+      published_at: "2026-10-28T09:34:34.378162Z"
     },
     {
-      "Name": "Malak Junaid Khan",
-      "ProfilePicture": "https://lh3.googleusercontent.com/a-/ALV-UjXuDlEaa-B60N0dUmhDoIylU3cqXlIc2mAghhtmhtb9vZzEkbRj=s120-c-rp-mo-br100",
-      "Rating": 5,
-      "Description": "I had my RCT (Root Canal Treatment) and dental crown done at Arwa Dental Surgery, and I'm genuinely satisfied with the entire experience. The team is highly professional, skilled, and made me feel comfortable throughout the treatment. They explained every step clearly, which gave me confidence and trust in their work. Their pricing is fair, and they were willing to negotiate reasonably while maintaining excellent quality of care.",
-      "When": "5 months ago",
-      "review_id": "Ci9DQUlRQUNvZENodHljRjlvT208eGJqQk1VRnBMVWxwaUxVeEhSbkZvVUMxYVZHYxAB",
-      "published_at": "2026-06-27T07:56:32.476668Z"
+      Name: "Malak Junaid Khan",
+      ProfilePicture: "https://lh3.googleusercontent.com/a-/ALV-UjXuDlEaa-B60N0dUmhDoIylU3cqXlIc2mAghhtmhtb9vZzEkbRj=s120-c-rp-mo-br100",
+      Rating: 5,
+      Description: "I had my RCT (Root Canal Treatment) and dental crown done at Arwa Dental Surgery, and I'm genuinely satisfied with the entire experience. The team is highly professional, skilled, and made me feel comfortable throughout the treatment. They explained every step clearly, which gave me confidence and trust in their work.\nTheir pricing is fair, and they were willing to negotiate reasonably while maintaining excellent quality of care. The clinic is clean, well organized, and the staff is friendly and respectful.",
+      When: "5 months ago",
+      review_id: "Ci9DQUlRQUNvZENodHljRjlvT204eGJqQk1VRnBMVWxwaUxVeEhSbkZvVUMxYVZHYxAB",
+      published_at: "2026-06-27T07:56:32.476668Z"
     }
-  ]
+  ],
+  open_hours: {
+    Friday: ["Closed"],
+    Monday: ["11 AM–10 PM"],
+    Saturday: ["11 AM–10 PM"],
+    Sunday: ["11 AM–10 PM"],
+    Thursday: ["11 AM–10 PM"],
+    Tuesday: ["11 AM–10 PM"],
+    Wednesday: ["11 AM–10 PM"]
+  }
 }
 
-// Fetch runtime JSON with fallback
+// Data Fetching Architecture
 const { data: liveData } = await useFetch('/api/info.json', {
   default: () => null
 })
 
-const b = computed(() => {
-  return liveData.value && typeof liveData.value === 'object' ? liveData.value : rawEmbeddedData
-})
+const b = computed(() => liveData.value || embeddedData)
 
-// Defensive helper functions
-function cleanString(val: unknown): string {
-  if (typeof val !== 'string') return ''
-  const trimmed = val.trim().replace(/\s+/g, ' ')
-  if (!trimmed || trimmed.toLowerCase() === 'n/a') return ''
-  return trimmed
-}
-
-function safeArray<T = unknown>(val: unknown): T[] {
-  return Array.isArray(val) ? (val as T[]) : []
-}
-
-function safeNumber(val: unknown): number | null {
-  if (val === null || val === undefined || val === '') return null
-  const num = Number(val)
-  return Number.isFinite(num) ? num : null
-}
-
-// Computed business properties
+// Computed Business Values
 const businessTitle = computed(() => cleanString(b.value?.title) || 'Arwa Dental Surgery')
-const businessCategory = computed(() => cleanString(b.value?.category) || 'Dental Clinic')
+const businessCategory = computed(() => cleanString(b.value?.category) || 'Dentist')
 const businessPhone = computed(() => cleanString(b.value?.phone) || '+92 304 7666558')
-const businessPhoneUri = computed(() => businessPhone.value.replace(/[^+\d]/g, ''))
-const businessAddress = computed(() => cleanString(b.value?.address) || 'H-13, Islamabad, Pakistan')
-const businessCity = computed(() => cleanString(b.value?.complete_address?.city) || 'Islamabad')
-const businessBorough = computed(() => cleanString(b.value?.complete_address?.borough) || 'H-13')
+const phoneTelHref = computed(() => `tel:${businessPhone.value.replace(/[^+\d]/g, '')}`)
 
-const ratingScore = computed(() => safeNumber(b.value?.review_rating) || 5.0)
-const ratingCount = computed(() => safeNumber(b.value?.review_count) || 141)
+const formattedAddress = computed(() => {
+  const addr = cleanString(b.value?.address)
+  if (addr) return addr
+  const ca = b.value?.complete_address
+  if (!ca) return 'H-13, Islamabad, Pakistan'
+  const parts = [ca.street, ca.borough, ca.city, ca.postal_code, ca.country].map(cleanString).filter(Boolean)
+  return parts.join(', ') || 'Islamabad, Pakistan'
+})
 
-const bookingUrl = computed(() => {
-  const orders = safeArray<{ link?: string }>(b.value?.order_online)
-  if (orders.length > 0 && orders[0]?.link && typeof orders[0].link === 'string') {
-    return orders[0].link
+const cityBorough = computed(() => {
+  const borough = cleanString(b.value?.complete_address?.borough)
+  const city = cleanString(b.value?.complete_address?.city) || 'Islamabad'
+  return borough ? `${borough}, ${city}` : city
+})
+
+const appointmentUrl = computed(() => {
+  const orderUrl = safeArray<{ link?: string }>(b.value?.order_online)?.[0]?.link
+  const cleanOrder = cleanString(orderUrl)
+  if (cleanOrder && (cleanOrder.startsWith('http://') || cleanOrder.startsWith('https://'))) {
+    return cleanOrder
   }
-  return 'https://hcloud.pk/admin/patients'
+  return '#contact'
 })
 
-const mapsUrl = computed(() => {
-  const link = cleanString(b.value?.link)
-  if (link && link.startsWith('http')) return link
-  const query = encodeURIComponent(`${businessTitle.value} ${businessAddress.value}`)
-  return `https://www.google.com/maps/search/?api=1&query=${query}`
-})
-
-const latitude = computed(() => safeNumber(b.value?.latitude) || 33.6422183)
-const longitude = computed(() => safeNumber(b.value?.longitude) || safeNumber(b.value?.longtitude) || 72.9800067)
-
-const googleMapsIframeUrl = computed(() => {
-  if (latitude.value && longitude.value) {
-    return `https://maps.google.com/maps?q=${latitude.value},${longitude.value}&z=16&output=embed`
+const googleMapsUrl = computed(() => {
+  const mapsLink = cleanString(b.value?.link)
+  if (mapsLink && (mapsLink.startsWith('http://') || mapsLink.startsWith('https://'))) {
+    return mapsLink
   }
-  const q = encodeURIComponent(businessAddress.value)
-  return `https://maps.google.com/maps?q=${q}&z=16&output=embed`
+  const lat = safeNumber(b.value?.latitude)
+  const lng = safeNumber(b.value?.longitude) ?? safeNumber((b.value as Record<string, unknown>)?.longtitude)
+  if (lat !== null && lng !== null) {
+    return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(formattedAddress.value)}`
 })
 
-// Enabled accessibility features
-const enabledAccessibility = computed(() => {
-  const aboutGroups = safeArray<{ options?: { name: string; enabled: boolean }[] }>(b.value?.about)
-  const items: string[] = []
+const mapEmbedUrl = computed(() => {
+  const lat = safeNumber(b.value?.latitude)
+  const lng = safeNumber(b.value?.longitude) ?? safeNumber((b.value as Record<string, unknown>)?.longtitude)
+  if (lat !== null && lng !== null) {
+    return `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`
+  }
+  return `https://maps.google.com/maps?q=${encodeURIComponent(formattedAddress.value)}&z=16&output=embed`
+})
+
+const ratingVal = computed(() => safeNumber(b.value?.review_rating) || 5)
+const reviewCountVal = computed(() => safeNumber(b.value?.review_count) || 141)
+
+const enabledAttributes = computed(() => {
+  const result: string[] = []
+  const aboutGroups = safeArray<{ options?: { name?: string; enabled?: boolean }[] }>(b.value?.about)
   for (const group of aboutGroups) {
-    const opts = safeArray<{ name: string; enabled: boolean }>(group?.options)
-    for (const opt of opts) {
+    const options = safeArray<{ name?: string; enabled?: boolean }>(group?.options)
+    for (const opt of options) {
       if (opt?.enabled && opt?.name) {
-        items.push(cleanString(opt.name))
+        const cleanName = cleanString(opt.name)
+        if (cleanName) result.push(cleanName)
       }
     }
   }
-  return items.filter(Boolean)
+  return result
 })
 
-// Reviews list deduplication & sorting
 const reviewsList = computed(() => {
-  const rawReviews = safeArray<any>(b.value?.user_reviews)
-  const seen = new Set<string>()
-  const result: Array<{
-    id: string
-    name: string
-    rating: number
-    text: string
-    when: string
-    picture: string
-  }> = []
-
-  for (const r of rawReviews) {
-    const id = cleanString(r?.review_id) || cleanString(r?.Name) || Math.random().toString()
-    if (seen.has(id)) continue
-    seen.add(id)
-
-    const text = cleanString(r?.text_original) || cleanString(r?.Description) || cleanString(r?.text_translated)
-    if (!text) continue
-
-    result.push({
-      id,
-      name: cleanString(r?.Name) || 'Patient',
-      rating: safeNumber(r?.Rating) || 5,
-      text,
-      when: cleanString(r?.When) || 'Recently',
-      picture: cleanString(r?.ProfilePicture)
-    })
-  }
-
-  return result.slice(0, 6)
+  const raw = safeArray<Record<string, unknown>>(b.value?.user_reviews)
+  const valid = raw.filter(r => cleanString(r?.Description || r?.text_original || r?.text_translated))
+  return valid.slice(0, 6).map(r => ({
+    id: cleanString(r.review_id) || Math.random().toString(),
+    name: cleanString(r.Name) || 'Patient',
+    avatar: cleanString(r.ProfilePicture),
+    rating: safeNumber(r.Rating) || 5,
+    text: cleanString(r.text_original) || cleanString(r.text_translated) || cleanString(r.Description),
+    when: cleanString(r.When) || 'Recently'
+  }))
 })
 
-// Image handling
-const mainThumbnail = computed(() => cleanString(b.value?.thumbnail))
-const imageLoadFailed = ref(false)
-function onImageError() {
-  imageLoadFailed.value = true
-}
+// Opening hours calculation
+const hoursDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const hoursMap = computed(() => {
+  const rawHours = (b.value?.open_hours || {}) as Record<string, string[]>
+  const result: { day: string; text: string; isClosed: boolean }[] = []
+  for (const day of hoursDays) {
+    const times = safeArray<string>(rawHours[day]).map(cleanString).filter(Boolean)
+    if (!times.length || times.includes('Closed')) {
+      result.push({ day, text: 'Closed', isClosed: true })
+    } else {
+      result.push({ day, text: times.join(', '), isClosed: false })
+    }
+  }
+  return result
+})
 
-// Hours handling
-const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+// Current Day Mount State
 const currentDayName = ref<string | null>(null)
 
 onMounted(() => {
   try {
     const now = new Date()
-    currentDayName.value = dayNames[now.getDay()] || null
+    const dayIndex = now.getDay()
+    const daysInOrder = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    currentDayName.value = daysInOrder[dayIndex] || null
   } catch {
     currentDayName.value = null
   }
 })
 
-const formattedHours = computed(() => {
-  const hoursObj = b.value?.open_hours || {}
-  const orderedDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-  
-  return orderedDays.map(day => {
-    const rawTimes = safeArray<string>(hoursObj[day])
-    const timeString = rawTimes.length > 0 ? rawTimes.map(t => cleanString(t)).join(', ') : '11 AM–10 PM'
-    const isClosed = timeString.toLowerCase().includes('closed')
-    
-    return {
-      day,
-      time: timeString,
-      isClosed,
-      isToday: currentDayName.value === day
-    }
-  })
-})
-
-// FAQ Items derived strictly from data
-const faqItems = computed(() => [
+// Services offered based on actual patient treatments mentioned
+const servicesList = [
   {
-    label: 'How can I book an appointment at Arwa Dental Surgery?',
-    content: `You can easily schedule an appointment online via our patient portal (${bookingUrl.value}) or directly call our reception at ${businessPhone.value}. We welcome patients from H-13, near NUST University, and across Islamabad.`
+    title: 'Scaling & Polishing',
+    desc: 'Thorough preventive care that removes stubborn plaque and tartar, restoring natural teeth brightness with full patient comfort.',
+    icon: 'i-lucide-sparkles'
   },
   {
-    label: 'What are the clinic opening hours?',
-    content: 'We are open Saturday through Thursday from 11:00 AM to 10:00 PM. Please note that the clinic is closed on Fridays.'
+    title: 'Root Canal Treatment (RCT)',
+    desc: 'Gentle, pain-managed root canal procedures to save infected teeth and eliminate toothache with detailed step-by-step guidance.',
+    icon: 'i-lucide-shield-check'
   },
   {
-    label: 'What dental treatments do you specialize in?',
-    content: 'Our clinic offers comprehensive dental care including Root Canal Treatments (RCT), scaling and polishing, dental crowns, restorative fillings, and preventive oral healthcare.'
+    title: 'Dental Crowns & Restorations',
+    desc: 'Custom-fitted, durable dental crowns engineered for natural aesthetics, functionality, and long-lasting structural strength.',
+    icon: 'i-lucide-crown'
   },
   {
-    label: 'Is Arwa Dental Surgery wheelchair accessible?',
-    content: 'Yes! Our facility features a wheelchair accessible entrance and dedicated wheelchair accessible parking for patient convenience.'
-  },
-  {
-    label: 'Where is the clinic located?',
-    content: `We are conveniently located in Commercial and Residential Plaza, Zubair Shah Rd, near NUST University, opposite Golden Era Hostel in H-13, Islamabad (${businessAddress.value}).`
+    title: 'Dental Examination & Consultation',
+    desc: 'Comprehensive oral health assessments with detailed explanations of findings and clear, transparent treatment planning.',
+    icon: 'i-lucide-stethoscope'
   }
-])
+]
 
-// Mobile Menu state
-const isMobileMenuOpen = ref(false)
+// FAQ Items generated strictly from verified JSON facts
+const faqList = [
+  {
+    q: 'Where is Arwa Dental Surgery located in Islamabad?',
+    a: 'We are located in H-13, Islamabad (commercial and residential plaza on Zubair Shah Road, near NUST University and opposite Golden Era Hostel).'
+  },
+  {
+    q: 'What are your clinic operating hours?',
+    a: 'We are open 6 days a week from 11:00 AM to 10:00 PM (Monday through Thursday, Saturday, and Sunday). We remain closed on Fridays.'
+  },
+  {
+    q: 'How can I book an appointment with a dentist?',
+    a: 'You can book an online appointment via our direct portal (hcloud.pk/admin/patients) or call us directly at +92 304 7666558.'
+  },
+  {
+    q: 'Is the dental clinic wheelchair accessible?',
+    a: 'Yes, Arwa Dental Surgery features a wheelchair accessible entrance as well as a wheelchair accessible parking area for patient convenience.'
+  },
+  {
+    q: 'What dental procedures are offered at Arwa Dental Surgery?',
+    a: 'We provide comprehensive dental care including Root Canal Treatments (RCT), dental crowns, professional scaling and polishing, and thorough diagnostic consultations.'
+  }
+]
+
+// Mobile Navigation Drawer State
+const mobileMenuOpen = ref(false)
 function toggleMobileMenu() {
-  isMobileMenuOpen.value = !isMobileMenuOpen.value
+  mobileMenuOpen.value = !mobileMenuOpen.value
 }
 function closeMobileMenu() {
-  isMobileMenuOpen.value = false
+  mobileMenuOpen.value = false
 }
 
-// Contact Form State
-const formState = reactive({
+function handleKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && mobileMenuOpen.value) {
+    mobileMenuOpen.value = false
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+})
+
+// Contact Form State & Logic
+const formState = ref({
   name: '',
   email: '',
   phone: '',
@@ -312,92 +326,83 @@ const formState = reactive({
   website: '' // Honeypot field
 })
 
-const formErrors = reactive({
-  name: '',
-  email: '',
-  message: ''
-})
-
+const formErrors = ref<Record<string, string>>({})
 const formStatus = ref<'idle' | 'sending' | 'success' | 'error'>('idle')
-const formFeedback = ref('')
+const formFeedbackMessage = ref('')
 
-function validateForm() {
-  formErrors.name = ''
-  formErrors.email = ''
-  formErrors.message = ''
-  let isValid = true
-
-  const trimmedName = formState.name.trim()
-  if (!trimmedName) {
-    formErrors.name = 'Please enter your full name.'
-    isValid = false
-  } else if (trimmedName.length > 100) {
-    formErrors.name = 'Name must be 100 characters or less.'
-    isValid = false
-  }
-
-  const trimmedEmail = formState.email.trim()
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  if (!trimmedEmail) {
-    formErrors.email = 'Please enter your email address.'
-    isValid = false
-  } else if (!emailRegex.test(trimmedEmail) || trimmedEmail.length > 254) {
-    formErrors.email = 'Please enter a valid email address.'
-    isValid = false
-  }
-
-  const trimmedMsg = formState.message.trim()
-  if (!trimmedMsg) {
-    formErrors.message = 'Please enter your message or enquiry.'
-    isValid = false
-  } else if (trimmedMsg.length > 2000) {
-    formErrors.message = 'Message must be 2000 characters or less.'
-    isValid = false
-  }
-
-  return isValid
+function resetFormErrors() {
+  formErrors.value = {}
 }
 
-function handleContactSubmit() {
+function handleFormSubmit() {
+  resetFormErrors()
+  formStatus.value = 'idle'
+  formFeedbackMessage.value = ''
+
   // Honeypot check
-  if (formState.website) {
+  if (formState.value.website) {
     formStatus.value = 'success'
-    formFeedback.value = 'Your email application should have opened. If it did not, please call us directly.'
+    formFeedbackMessage.value = 'Thank you for your message. Your email application should open shortly.'
     return
   }
 
-  if (!validateForm()) return
+  const nameVal = formState.value.name.trim()
+  const emailVal = formState.value.email.trim()
+  const phoneVal = formState.value.phone.trim()
+  const messageVal = formState.value.message.trim()
 
+  const errors: Record<string, string> = {}
+
+  if (!nameVal) {
+    errors.name = 'Please enter your full name.'
+  } else if (nameVal.length > 100) {
+    errors.name = 'Name must be 100 characters or fewer.'
+  }
+
+  if (!emailVal) {
+    errors.email = 'Please enter your email address.'
+  } else if (!isValidEmail(emailVal)) {
+    errors.email = 'Please enter a valid email address.'
+  } else if (emailVal.length > 254) {
+    errors.email = 'Email must be 254 characters or fewer.'
+  }
+
+  if (phoneVal && phoneVal.length > 30) {
+    errors.phone = 'Phone number must be 30 characters or fewer.'
+  }
+
+  if (!messageVal) {
+    errors.message = 'Please enter your message or enquiry.'
+  } else if (messageVal.length > 2000) {
+    errors.message = 'Message must be 2000 characters or fewer.'
+  }
+
+  if (Object.keys(errors).length > 0) {
+    formErrors.value = errors
+    formStatus.value = 'error'
+    return
+  }
+
+  // Construct mailto URL safely
   formStatus.value = 'sending'
+  
+  const recipient = 'info@arwadental.pk'
+  const subject = `Enquiry from ${nameVal} via Website`
+  const bodyText = `Name: ${nameVal}\nEmail: ${emailVal}\nPhone: ${phoneVal || 'Not provided'}\n\nMessage:\n${messageVal}`
+  
+  const mailtoUrl = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`
 
   try {
-    const recipient = 'info@arwadental.pk'
-    const nameClean = formState.name.trim()
-    const emailClean = formState.email.trim()
-    const phoneClean = formState.phone.trim()
-    const messageClean = formState.message.trim()
-
-    const subject = `Enquiry from ${nameClean} via website`
-    let bodyText = `Patient Name: ${nameClean}\nEmail: ${emailClean}\n`
-    if (phoneClean) bodyText += `Phone: ${phoneClean}\n`
-    bodyText += `\nMessage:\n${messageClean}`
-
-    const mailtoUrl = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`
-
     window.location.href = mailtoUrl
-
     formStatus.value = 'success'
-    formFeedback.value = `Your email client has been opened with your enquiry pre-filled. If your app did not open, please call or WhatsApp us directly at ${businessPhone.value}.`
+    formFeedbackMessage.value = `Your email application has been launched. If it did not open automatically, please send your enquiry directly to +92 304 7666558 or visit our appointment portal.`
   } catch {
     formStatus.value = 'error'
-    formFeedback.value = `Unable to launch your email app. Please contact us directly at ${businessPhone.value}.`
+    formFeedbackMessage.value = 'Unable to launch mail application. Please call us directly at +92 304 7666558.'
   }
 }
 
-// SEO Configuration
-const metaTitle = `${businessTitle.value} | ${businessCategory.value} in ${businessBorough.value}, ${businessCity.value}`
-const metaDescription = `Arwa Dental Surgery offers top-rated dental care, Root Canal Treatments, scaling & polishing in H-13 Islamabad near NUST. ${ratingScore.value}★ rated with ${ratingCount.value} reviews.`
-
+// SEO & Metadata Configuration
 useHead({
   htmlAttrs: {
     lang: 'en',
@@ -405,25 +410,28 @@ useHead({
   }
 })
 
+const seoTitle = `${businessTitle.value} | ${businessCategory.value} in ${cityBorough.value}`
+const seoDescription = `Arwa Dental Surgery is a top-rated 5.0-star dental clinic in H-13, Islamabad near NUST. Offering root canal treatment, crowns, scaling, polishing, and expert patient care.`
+
 useSeoMeta({
-  title: metaTitle,
-  description: metaDescription,
-  ogTitle: metaTitle,
-  ogDescription: metaDescription,
+  title: seoTitle,
+  description: seoDescription,
+  ogTitle: seoTitle,
+  ogDescription: seoDescription,
   ogType: 'website',
   twitterCard: 'summary_large_image',
-  twitterTitle: metaTitle,
-  twitterDescription: metaDescription
+  twitterTitle: seoTitle,
+  twitterDescription: seoDescription
 })
 
-// Mandatory Open Graph Image Declarations
+// Mandatory Open Graph Declarations (Unconditional Top-Level)
 defineOgImage(
   'BusinessInfo.takumi',
   {},
   {
     key: 'og',
     width: 1200,
-    height: 630
+    height: 630,
   }
 )
 
@@ -433,177 +441,156 @@ defineOgImage(
   {
     key: 'whatsapp',
     width: 800,
-    height: 800
+    height: 800,
   }
 )
 
 // Schema.org Structured Data
 useSchemaOrg([
+  defineWebSite({
+    name: businessTitle.value
+  }),
   defineWebPage({
-    name: metaTitle,
-    description: metaDescription
+    name: seoTitle
   }),
   defineLocalBusiness({
     '@type': 'Dentist',
     name: businessTitle.value,
-    description: metaDescription,
-    telephone: businessPhone.value,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: cleanString(b.value?.complete_address?.street) || businessAddress.value,
-      addressLocality: businessCity.value,
-      postalCode: '45000',
-      addressCountry: 'PK'
+      streetAddress: cleanString(b.value?.complete_address?.street) || formattedAddress.value,
+      addressLocality: cleanString(b.value?.complete_address?.city) || 'Islamabad',
+      postalCode: cleanString(b.value?.complete_address?.postal_code) || '45000',
+      addressCountry: cleanString(b.value?.complete_address?.country) || 'PK'
     },
     geo: {
       '@type': 'GeoCoordinates',
-      latitude: latitude.value,
-      longitude: longitude.value
+      latitude: safeNumber(b.value?.latitude) || 33.642218,
+      longitude: safeNumber(b.value?.longitude) ?? safeNumber((b.value as Record<string, unknown>)?.longtitude) ?? 72.980006
     },
+    telephone: businessPhone.value,
     aggregateRating: {
       '@type': 'AggregateRating',
-      ratingValue: ratingScore.value,
-      reviewCount: ratingCount.value
+      ratingValue: ratingVal.value,
+      reviewCount: reviewCountVal.value
     },
-    url: bookingUrl.value
+    openingHoursSpecification: hoursMap.value.map(h => ({
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: h.day,
+      opens: h.isClosed ? undefined : '11:00',
+      closes: h.isClosed ? undefined : '22:00'
+    }))
   })
 ])
 </script>
 
 <template>
-  <div
-    class="min-h-dvh bg-slate-50 text-slate-800 antialiased font-sans selection:bg-teal-100 selection:text-teal-900"
-    style="
-      --brand: #0d9488;
-      --brand-dark: #0f766e;
-      --brand-soft: #ccfbf1;
-      --brand-ink: #115e59;
-    "
+  <div 
+    class="min-h-dvh bg-slate-50 text-slate-800 font-sans antialiased selection:bg-cyan-100 selection:text-cyan-900"
+    style="--brand: #0284c7; --brand-dark: #0369a1; --brand-soft: #f0f9ff; --brand-ink: #075985;"
   >
-    <!-- Skip to Main Content Link -->
-    <a
-      href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-teal-700 focus:text-white focus:rounded-md focus:shadow-lg focus:outline-hidden"
+    <!-- Skip to main content -->
+    <a 
+      href="#main-content" 
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-50 px-4 py-2 bg-cyan-700 text-white font-medium rounded-md shadow-lg outline-hidden focus:ring-2 focus:ring-cyan-500"
     >
       Skip to main content
     </a>
 
-    <!-- Sticky Header -->
+    <!-- Sticky Header Navigation -->
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        <!-- Logo / Title -->
-        <a href="#" class="flex items-center gap-3 group">
-          <div class="size-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 group-hover:bg-teal-600 group-hover:text-white transition-colors duration-200">
+        <!-- Logo / Brand Title -->
+        <a href="#" class="flex items-center gap-3 group focus:outline-hidden rounded-lg p-1">
+          <div class="size-11 rounded-xl bg-(--brand-soft) text-(--brand-ink) flex items-center justify-center border border-cyan-200/60 shadow-xs transition-transform group-hover:scale-105">
             <UIcon name="i-lucide-activity" class="size-6" />
           </div>
           <div>
-            <span class="text-xl font-bold tracking-tight text-slate-900 block leading-tight">{{ businessTitle }}</span>
-            <span class="text-xs font-medium text-teal-700 block">{{ businessCategory }} • {{ businessBorough }} {{ businessCity }}</span>
+            <span class="block text-xl font-bold text-slate-900 tracking-tight leading-tight group-hover:text-cyan-700 transition-colors">
+              {{ businessTitle }}
+            </span>
+            <span class="block text-xs font-medium text-slate-500">
+              Dental Clinic • H-13, Islamabad
+            </span>
           </div>
         </a>
 
-        <!-- Desktop Navigation -->
-        <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-          <a href="#about" class="hover:text-teal-700 transition-colors">About Us</a>
-          <a href="#services" class="hover:text-teal-700 transition-colors">Services</a>
-          <a href="#reviews" class="hover:text-teal-700 transition-colors">Reviews</a>
-          <a href="#hours" class="hover:text-teal-700 transition-colors">Hours</a>
-          <a href="#location" class="hover:text-teal-700 transition-colors">Location</a>
-          <a href="#faq" class="hover:text-teal-700 transition-colors">FAQ</a>
-          <a href="#contact" class="hover:text-teal-700 transition-colors">Contact</a>
+        <!-- Desktop Navigation Anchor Links -->
+        <nav class="hidden md:flex items-center gap-1 lg:gap-2 text-sm font-medium text-slate-600">
+          <a href="#about" class="px-3 py-2 rounded-md hover:text-slate-900 hover:bg-slate-100 transition-colors">About</a>
+          <a href="#services" class="px-3 py-2 rounded-md hover:text-slate-900 hover:bg-slate-100 transition-colors">Treatments</a>
+          <a href="#reviews" class="px-3 py-2 rounded-md hover:text-slate-900 hover:bg-slate-100 transition-colors">Reviews</a>
+          <a href="#hours" class="px-3 py-2 rounded-md hover:text-slate-900 hover:bg-slate-100 transition-colors">Hours</a>
+          <a href="#location" class="px-3 py-2 rounded-md hover:text-slate-900 hover:bg-slate-100 transition-colors">Location</a>
+          <a href="#faq" class="px-3 py-2 rounded-md hover:text-slate-900 hover:bg-slate-100 transition-colors">FAQ</a>
+          <a href="#contact" class="px-3 py-2 rounded-md hover:text-slate-900 hover:bg-slate-100 transition-colors">Contact</a>
         </nav>
 
-        <!-- Header CTA Actions -->
+        <!-- Primary Header CTA Buttons -->
         <div class="hidden sm:flex items-center gap-3">
-          <a
-            :href="`tel:${businessPhoneUri}`"
-            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+          <a 
+            :href="phoneTelHref" 
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 hover:text-slate-900 shadow-xs transition-colors"
           >
-            <UIcon name="i-lucide-phone" class="size-4 text-teal-600" />
-            <span>{{ businessPhone }}</span>
+            <UIcon name="i-lucide-phone" class="size-4 text-cyan-600" />
+            <span>Call Clinic</span>
           </a>
-          <a
-            :href="bookingUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-xs transition-colors"
+          <a 
+            :href="appointmentUrl"
+            :target="appointmentUrl.startsWith('http') ? '_blank' : undefined"
+            :rel="appointmentUrl.startsWith('http') ? 'noopener noreferrer' : undefined"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-(--brand) hover:bg-(--brand-dark) text-white text-sm font-semibold shadow-xs transition-all hover:shadow-md"
           >
             <UIcon name="i-lucide-calendar" class="size-4" />
-            <span>Book Online</span>
+            <span>Book Appointment</span>
           </a>
         </div>
 
         <!-- Mobile Menu Toggle Button -->
         <button
           type="button"
-          class="md:hidden p-2.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-hidden focus:ring-2 focus:ring-teal-600"
-          :aria-expanded="isMobileMenuOpen"
+          class="md:hidden p-2.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-hidden focus:ring-2 focus:ring-cyan-500"
+          :aria-expanded="mobileMenuOpen"
           aria-controls="mobile-navigation"
           aria-label="Toggle navigation menu"
           @click="toggleMobileMenu"
         >
-          <UIcon :name="isMobileMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="size-6" />
+          <UIcon :name="mobileMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="size-6" />
         </button>
       </div>
 
-      <!-- Mobile Dropdown Navigation -->
-      <div
+      <!-- Mobile Navigation Drawer -->
+      <div 
+        v-if="mobileMenuOpen"
         id="mobile-navigation"
-        v-aria-expanded="isMobileMenuOpen"
-        v-show="isMobileMenuOpen"
-        class="md:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-6 space-y-3"
+        class="md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-6 space-y-3 shadow-lg"
       >
-        <a
-          href="#about"
-          class="block py-2.5 text-base font-medium text-slate-700 hover:text-teal-700"
-          @click="closeMobileMenu"
-        >About Us</a>
-        <a
-          href="#services"
-          class="block py-2.5 text-base font-medium text-slate-700 hover:text-teal-700"
-          @click="closeMobileMenu"
-        >Services & Treatments</a>
-        <a
-          href="#reviews"
-          class="block py-2.5 text-base font-medium text-slate-700 hover:text-teal-700"
-          @click="closeMobileMenu"
-        >Patient Reviews</a>
-        <a
-          href="#hours"
-          class="block py-2.5 text-base font-medium text-slate-700 hover:text-teal-700"
-          @click="closeMobileMenu"
-        >Opening Hours</a>
-        <a
-          href="#location"
-          class="block py-2.5 text-base font-medium text-slate-700 hover:text-teal-700"
-          @click="closeMobileMenu"
-        >Location & Directions</a>
-        <a
-          href="#faq"
-          class="block py-2.5 text-base font-medium text-slate-700 hover:text-teal-700"
-          @click="closeMobileMenu"
-        >Frequently Asked Questions</a>
-        <a
-          href="#contact"
-          class="block py-2.5 text-base font-medium text-slate-700 hover:text-teal-700"
-          @click="closeMobileMenu"
-        >Contact & Enquiry</a>
-
-        <div class="pt-4 border-t border-slate-100 flex flex-col gap-2.5">
-          <a
-            :href="bookingUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="w-full py-3 rounded-lg bg-teal-600 text-white font-semibold text-center flex items-center justify-center gap-2 shadow-xs"
+        <div class="flex flex-col space-y-1 text-base font-medium text-slate-700">
+          <a href="#about" @click="closeMobileMenu" class="px-3 py-2.5 rounded-md hover:bg-slate-100">About Clinic</a>
+          <a href="#services" @click="closeMobileMenu" class="px-3 py-2.5 rounded-md hover:bg-slate-100">Dental Treatments</a>
+          <a href="#reviews" @click="closeMobileMenu" class="px-3 py-2.5 rounded-md hover:bg-slate-100">Patient Reviews</a>
+          <a href="#hours" @click="closeMobileMenu" class="px-3 py-2.5 rounded-md hover:bg-slate-100">Clinic Hours</a>
+          <a href="#location" @click="closeMobileMenu" class="px-3 py-2.5 rounded-md hover:bg-slate-100">Location & Map</a>
+          <a href="#faq" @click="closeMobileMenu" class="px-3 py-2.5 rounded-md hover:bg-slate-100">Frequently Asked Questions</a>
+          <a href="#contact" @click="closeMobileMenu" class="px-3 py-2.5 rounded-md hover:bg-slate-100">Contact & Enquiries</a>
+        </div>
+        <div class="pt-2 border-t border-slate-200 flex flex-col gap-2">
+          <a 
+            :href="appointmentUrl"
+            :target="appointmentUrl.startsWith('http') ? '_blank' : undefined"
+            :rel="appointmentUrl.startsWith('http') ? 'noopener noreferrer' : undefined"
+            @click="closeMobileMenu"
+            class="w-full py-3 rounded-lg bg-(--brand) text-white text-center font-semibold shadow-xs flex items-center justify-center gap-2"
           >
             <UIcon name="i-lucide-calendar" class="size-5" />
-            <span>Book Appointment</span>
+            <span>Book Appointment Online</span>
           </a>
-          <a
-            :href="`tel:${businessPhoneUri}`"
-            class="w-full py-3 rounded-lg border border-slate-200 text-slate-700 font-medium text-center flex items-center justify-center gap-2"
+          <a 
+            :href="phoneTelHref"
+            @click="closeMobileMenu"
+            class="w-full py-3 rounded-lg border border-slate-300 text-slate-800 text-center font-medium flex items-center justify-center gap-2 bg-slate-50"
           >
-            <UIcon name="i-lucide-phone" class="size-5 text-teal-600" />
+            <UIcon name="i-lucide-phone" class="size-5 text-cyan-600" />
             <span>Call {{ businessPhone }}</span>
           </a>
         </div>
@@ -611,94 +598,120 @@ useSchemaOrg([
     </header>
 
     <main id="main-content">
-      <!-- Hero Section -->
-      <section class="relative bg-gradient-to-b from-teal-50/60 via-white to-slate-50 pt-12 pb-16 lg:pt-20 lg:pb-24 overflow-hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <!-- HERO SECTION -->
+      <section class="relative bg-linear-to-b from-sky-50/80 via-white to-slate-50 pt-12 pb-16 lg:pt-20 lg:pb-24 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             
-            <!-- Hero Content -->
+            <!-- Left Hero Content Column -->
             <div class="lg:col-span-7 space-y-6">
-              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100/80 border border-teal-200 text-teal-900 text-xs sm:text-sm font-medium">
-                <UIcon name="i-lucide-shield-check" class="size-4 text-teal-700 shrink-0" />
-                <span>Premier Dental Care in H-13 Islamabad</span>
+              <!-- Category & Verified Rating Badge -->
+              <div class="inline-flex flex-wrap items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/80 shadow-xs text-xs font-semibold text-slate-700">
+                <span class="inline-flex items-center gap-1 text-amber-500">
+                  <UIcon name="i-lucide-star" class="size-4 fill-amber-400 text-amber-400" />
+                  <span class="font-bold text-slate-900">{{ ratingVal }} / 5.0</span>
+                </span>
+                <span class="text-slate-300">•</span>
+                <span class="text-slate-600">{{ reviewCountVal }} Verified Reviews</span>
+                <span class="text-slate-300">•</span>
+                <span class="text-cyan-700 font-medium">H-13 Islamabad</span>
               </div>
 
-              <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight text-balance leading-none">
-                Gentle, Modern Dental Care for Your Family
+              <!-- Main Heading -->
+              <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.15] text-balance">
+                Gentle, Professional Dental Care in Islamabad
               </h1>
 
-              <p class="text-lg sm:text-xl text-slate-600 max-w-2xl text-pretty leading-relaxed">
-                At {{ businessTitle }}, we specialize in root canal therapy, scaling & polishing, dental crowns, and restorative procedures with complete patient comfort, clear step-by-step guidance, and hygienic clinical standards.
+              <!-- Supportive Copy -->
+              <p class="text-lg sm:text-xl text-slate-600 font-normal leading-relaxed text-pretty max-w-2xl">
+                Providing pain-managed Root Canal Treatments, scaling & polishing, and restorative dental crowns. Located in H-13 opposite Golden Era Hostel, dedicated to patient comfort and clear guidance.
               </p>
 
-              <!-- Highlights pill row -->
-              <div class="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-700 pt-2">
-                <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
-                  <UIcon name="i-lucide-star" class="size-4 text-amber-500 fill-amber-500" />
-                  <span class="font-bold text-slate-900">{{ ratingScore.toFixed(1) }}</span>
-                  <span class="text-slate-500">({{ ratingCount }} Patient Reviews)</span>
+              <!-- Key Features Pill List -->
+              <div class="flex flex-wrap gap-y-2 gap-x-6 text-sm font-medium text-slate-700 pt-1">
+                <div class="flex items-center gap-2">
+                  <UIcon name="i-lucide-check-circle-2" class="size-4 text-cyan-600 shrink-0" />
+                  <span>Clear & Transparent Guidance</span>
                 </div>
-
-                <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
-                  <UIcon name="i-lucide-map-pin" class="size-4 text-teal-600" />
-                  <span>Near NUST University, H-13</span>
+                <div class="flex items-center gap-2">
+                  <UIcon name="i-lucide-check-circle-2" class="size-4 text-cyan-600 shrink-0" />
+                  <span>Pain-Managed Procedures</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <UIcon name="i-lucide-check-circle-2" class="size-4 text-cyan-600 shrink-0" />
+                  <span>Wheelchair Accessible</span>
                 </div>
               </div>
 
-              <!-- CTA Buttons -->
-              <div class="pt-4 flex flex-col sm:flex-row gap-4">
-                <a
-                  :href="bookingUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-base shadow-md hover:shadow-lg transition-all"
+              <!-- Hero Call to Action Buttons -->
+              <div class="flex flex-col sm:flex-row gap-4 pt-4">
+                <a 
+                  :href="appointmentUrl"
+                  :target="appointmentUrl.startsWith('http') ? '_blank' : undefined"
+                  :rel="appointmentUrl.startsWith('http') ? 'noopener noreferrer' : undefined"
+                  class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-(--brand) hover:bg-(--brand-dark) text-white font-semibold text-base shadow-md hover:shadow-lg transition-all"
                 >
-                  <UIcon name="i-lucide-calendar-check" class="size-5" />
+                  <UIcon name="i-lucide-calendar" class="size-5" />
                   <span>Book Appointment Online</span>
                 </a>
-                <a
-                  :href="`tel:${businessPhoneUri}`"
-                  class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 font-semibold text-base shadow-2xs transition-all"
+                <a 
+                  :href="googleMapsUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-base shadow-xs transition-colors"
                 >
-                  <UIcon name="i-lucide-phone-call" class="size-5 text-teal-600" />
-                  <span>Call Reception</span>
+                  <UIcon name="i-lucide-navigation" class="size-5 text-cyan-600" />
+                  <span>Get Directions</span>
                 </a>
               </div>
+
+              <!-- Location Quick Note -->
+              <div class="pt-2 flex items-center gap-2 text-xs text-slate-500">
+                <UIcon name="i-lucide-map-pin" class="size-4 text-slate-400 shrink-0" />
+                <span>Near NUST University, Commercial Plaza, Zubair Shah Rd, H-13</span>
+              </div>
             </div>
 
-            <!-- Hero Image / Visual Box -->
+            <!-- Right Hero Card / Thumbnail Display -->
             <div class="lg:col-span-5">
-              <div class="relative rounded-2xl bg-white p-3 border border-slate-200/80 shadow-xl">
-                <div class="relative aspect-4/3 rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center">
-                  <img
-                    v-if="mainThumbnail && !imageLoadFailed"
-                    :src="mainThumbnail"
-                    :alt="`${businessTitle} storefront and entrance in Islamabad`"
-                    class="w-full h-full object-cover"
+              <div class="relative mx-auto max-w-md lg:max-w-none rounded-2xl bg-white p-3 border border-slate-200/80 shadow-xl">
+                <!-- Thumbnail Image if valid -->
+                <div class="relative aspect-4/3 rounded-xl overflow-hidden bg-slate-100">
+                  <img 
+                    v-if="b?.thumbnail"
+                    :src="b.thumbnail" 
+                    :alt="`${businessTitle} facility banner`"
+                    decoding="async"
                     loading="eager"
                     fetchpriority="high"
-                    decoding="async"
                     referrerpolicy="no-referrer"
-                    @error="onImageError"
+                    class="w-full h-full object-cover"
                   />
-                  <!-- Fallback Graphic if thumbnail is missing or fails -->
-                  <div v-else class="w-full h-full p-8 bg-gradient-to-br from-teal-50 to-emerald-50 flex flex-col items-center justify-center text-center">
-                    <div class="size-20 rounded-2xl bg-white shadow-md border border-teal-100 flex items-center justify-center text-teal-600 mb-4">
-                      <UIcon name="i-lucide-smile" class="size-10" />
+                  <div v-else class="w-full h-full flex flex-col items-center justify-center p-8 bg-linear-to-br from-cyan-50 to-sky-100 text-cyan-900">
+                    <UIcon name="i-lucide-stethoscope" class="size-16 text-cyan-600 mb-3" />
+                    <span class="text-xl font-bold">{{ businessTitle }}</span>
+                    <span class="text-sm text-cyan-700 mt-1">Dental Surgery & Care</span>
+                  </div>
+                </div>
+
+                <!-- Overlay Info Box -->
+                <div class="p-4 space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                      <p class="text-xs font-semibold uppercase tracking-wider text-cyan-700">Patient Rating</p>
+                      <p class="text-2xl font-black text-slate-900">5.0 <span class="text-sm font-normal text-slate-500">/ 5.0</span></p>
                     </div>
-                    <span class="text-xl font-bold text-slate-900">{{ businessTitle }}</span>
-                    <span class="text-sm text-teal-700 font-medium mt-1">Professional & Gentle Oral Healthcare</span>
+                    <div class="flex gap-1 text-amber-400">
+                      <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-5 fill-amber-400" />
+                    </div>
                   </div>
-                </div>
 
-                <!-- Floating Badge -->
-                <div class="absolute -bottom-5 -left-5 bg-white p-4 rounded-xl border border-slate-200 shadow-lg hidden sm:flex items-center gap-3">
-                  <div class="size-10 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
-                    <UIcon name="i-lucide-check-circle-2" class="size-6" />
-                  </div>
-                  <div>
-                    <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">Patient Ratings</span>
-                    <span class="block text-sm font-bold text-slate-900">5.0 Star Rating (140+ 5★ Reviews)</span>
+                  <div class="flex items-center justify-between text-xs text-slate-600 pt-1">
+                    <span class="inline-flex items-center gap-1.5 font-medium">
+                      <span class="size-2 rounded-full bg-emerald-500"></span>
+                      Open Mon-Sun (Excl. Fri)
+                    </span>
+                    <span class="font-medium text-slate-700">11:00 AM - 10:00 PM</span>
                   </div>
                 </div>
               </div>
@@ -708,136 +721,106 @@ useSchemaOrg([
         </div>
       </section>
 
-      <!-- Key Business Highlights Bar -->
-      <section class="bg-white border-y border-slate-200 py-8">
+      <!-- HIGHLIGHTS / QUICK INFO BAR -->
+      <section class="bg-white border-y border-slate-200 py-6">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            
-            <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-              <div class="size-8 mx-auto mb-2 text-teal-600 flex items-center justify-center">
-                <UIcon name="i-lucide-award" class="size-6" />
-              </div>
-              <div class="text-2xl font-extrabold text-slate-900">5.0 / 5.0</div>
-              <div class="text-xs text-slate-500 font-medium mt-1">Top Patient Satisfaction</div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-slate-200">
+            <div class="pt-2 md:pt-0">
+              <p class="text-3xl font-extrabold text-slate-900">5.0 ★</p>
+              <p class="text-xs font-medium text-slate-500 mt-1 uppercase tracking-wider">Google Rating</p>
             </div>
-
-            <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-              <div class="size-8 mx-auto mb-2 text-teal-600 flex items-center justify-center">
-                <UIcon name="i-lucide-clock" class="size-6" />
-              </div>
-              <div class="text-2xl font-extrabold text-slate-900">11 AM – 10 PM</div>
-              <div class="text-xs text-slate-500 font-medium mt-1">Convenient Daily Hours</div>
+            <div class="pt-4 md:pt-0">
+              <p class="text-3xl font-extrabold text-slate-900">140+</p>
+              <p class="text-xs font-medium text-slate-500 mt-1 uppercase tracking-wider">5-Star Patient Reviews</p>
             </div>
-
-            <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-              <div class="size-8 mx-auto mb-2 text-teal-600 flex items-center justify-center">
-                <UIcon name="i-lucide-accessibility" class="size-6" />
-              </div>
-              <div class="text-2xl font-extrabold text-slate-900">Accessible</div>
-              <div class="text-xs text-slate-500 font-medium mt-1">Wheelchair Entrance & Parking</div>
+            <div class="pt-4 md:pt-0">
+              <p class="text-3xl font-extrabold text-slate-900">H-13</p>
+              <p class="text-xs font-medium text-slate-500 mt-1 uppercase tracking-wider">Islamabad Location</p>
             </div>
-
-            <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100">
-              <div class="size-8 mx-auto mb-2 text-teal-600 flex items-center justify-center">
-                <UIcon name="i-lucide-map-pin" class="size-6" />
-              </div>
-              <div class="text-2xl font-extrabold text-slate-900">H-13 Islamabad</div>
-              <div class="text-xs text-slate-500 font-medium mt-1">Opposite Golden Era Hostel</div>
+            <div class="pt-4 md:pt-0">
+              <p class="text-3xl font-extrabold text-slate-900">100%</p>
+              <p class="text-xs font-medium text-slate-500 mt-1 uppercase tracking-wider">Wheelchair Accessible</p>
             </div>
-
           </div>
         </div>
       </section>
 
-      <!-- About Section -->
-      <section id="about" class="py-16 lg:py-24 bg-white scroll-mt-20">
+      <!-- ABOUT SECTION -->
+      <section id="about" class="scroll-mt-24 py-16 lg:py-24 bg-slate-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
             <div class="lg:col-span-6 space-y-6">
-              <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-3 py-1 rounded-md">
-                About Our Dental Surgery
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-cyan-100 text-cyan-800 text-xs font-bold uppercase tracking-wider">
+                <UIcon name="i-lucide-info" class="size-4" />
+                <span>About Our Clinic</span>
               </div>
-              
-              <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Dedicated to Gentle, High-Quality Dental Healthcare
+              <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+                Dedicated to Gentle, High-Quality Dental Surgery
               </h2>
-
-              <p class="text-base sm:text-lg text-slate-600 leading-relaxed">
-                Located conveniently in H-13 Islamabad right opposite Golden Era Hostel and near NUST University, {{ businessTitle }} is committed to providing reliable, affordable, and painless dental solutions for students, families, and residents.
+              <p class="text-slate-600 text-base sm:text-lg leading-relaxed">
+                At {{ businessTitle }}, we prioritize patient comfort, precise diagnostics, and hygienic clinical standards. Located conveniently in H-13 Islamabad right opposite Golden Era Hostel and near NUST University, our clinic offers a welcoming and peaceful environment.
+              </p>
+              <p class="text-slate-600 text-base leading-relaxed">
+                Whether you require routine scaling and polishing, a painless root canal procedure, or custom restorative crowns, our experienced team ensures every step is clearly discussed in advance so you remain calm and confident throughout your visit.
               </p>
 
-              <p class="text-base text-slate-600 leading-relaxed">
-                Our team takes pride in explaining every treatment step clearly before proceeding, ensuring patients feel relaxed, cared for, and confident throughout procedures ranging from routine checkups to intricate root canals.
-              </p>
-
-              <!-- Accessibility Features List -->
-              <div v-if="enabledAccessibility.length > 0" class="pt-4 border-t border-slate-100">
-                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3">Facility Amenities</h3>
-                <div class="flex flex-wrap gap-3">
-                  <div
-                    v-for="(feature, idx) in enabledAccessibility"
+              <!-- Enabled Attributes Grid -->
+              <div v-if="enabledAttributes.length" class="pt-4 border-t border-slate-200 space-y-3">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Clinic Accessibility & Amenities</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div 
+                    v-for="(attr, idx) in enabledAttributes" 
                     :key="idx"
-                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-800"
+                    class="flex items-center gap-3 p-3 rounded-lg bg-white border border-slate-200/80 shadow-2xs"
                   >
-                    <UIcon name="i-lucide-check-circle" class="size-4 text-teal-600 shrink-0" />
-                    <span>{{ feature }}</span>
+                    <UIcon name="i-lucide-accessibility" class="size-5 text-cyan-600 shrink-0" />
+                    <span class="text-sm font-medium text-slate-800">{{ attr }}</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Stats & Quality Panel -->
-            <div class="lg:col-span-6">
-              <div class="bg-gradient-to-br from-slate-900 to-teal-950 text-white rounded-2xl p-8 sm:p-10 shadow-xl space-y-8">
-                <div>
-                  <span class="text-teal-400 text-sm font-semibold uppercase tracking-wider">Patient Experience</span>
-                  <h3 class="text-2xl sm:text-3xl font-bold mt-1">Why Patients Trust Us</h3>
+            <!-- About Feature Cards Container -->
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+                <div class="size-12 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                  <UIcon name="i-lucide-heart-handshake" class="size-6" />
                 </div>
+                <h3 class="text-lg font-bold text-slate-900">Patient-Centered Care</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                  Every procedure is explained in advance. We take the time required to ensure a smooth, comfortable experience.
+                </p>
+              </div>
 
-                <div class="space-y-6">
-                  <div class="flex gap-4">
-                    <div class="size-10 rounded-xl bg-teal-800/50 border border-teal-500/30 flex items-center justify-center text-teal-300 shrink-0">
-                      <UIcon name="i-lucide-message-square" class="size-5" />
-                    </div>
-                    <div>
-                      <h4 class="font-bold text-base text-white">Clear Communication</h4>
-                      <p class="text-sm text-slate-300 mt-0.5">Every step is explained in detail in advance so you know exactly what to expect.</p>
-                    </div>
-                  </div>
-
-                  <div class="flex gap-4">
-                    <div class="size-10 rounded-xl bg-teal-800/50 border border-teal-500/30 flex items-center justify-center text-teal-300 shrink-0">
-                      <UIcon name="i-lucide-sparkles" class="size-5" />
-                    </div>
-                    <div>
-                      <h4 class="font-bold text-base text-white">Hygienic & Clean Environment</h4>
-                      <p class="text-sm text-slate-300 mt-0.5">We maintain strict sanitary protocols and comfortable modern treatment rooms.</p>
-                    </div>
-                  </div>
-
-                  <div class="flex gap-4">
-                    <div class="size-10 rounded-xl bg-teal-800/50 border border-teal-500/30 flex items-center justify-center text-teal-300 shrink-0">
-                      <UIcon name="i-lucide-heart-handshake" class="size-5" />
-                    </div>
-                    <div>
-                      <h4 class="font-bold text-base text-white">Fair & Reasonable Rates</h4>
-                      <p class="text-sm text-slate-300 mt-0.5">High-standard professional dental care priced affordably for our community.</p>
-                    </div>
-                  </div>
+              <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+                <div class="size-12 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                  <UIcon name="i-lucide-shield-check" class="size-6" />
                 </div>
+                <h3 class="text-lg font-bold text-slate-900">Hygienic Standards</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                  Strict sterilisation protocols and a clean clinic atmosphere maintain top sanitary safety for every patient visit.
+                </p>
+              </div>
 
-                <div class="pt-4 border-t border-teal-800/60">
-                  <a
-                    :href="bookingUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold transition-colors"
-                  >
-                    <span>Schedule Your Visit Now</span>
-                    <UIcon name="i-lucide-arrow-right" class="size-4" />
-                  </a>
+              <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+                <div class="size-12 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                  <UIcon name="i-lucide-sparkles" class="size-6" />
                 </div>
+                <h3 class="text-lg font-bold text-slate-900">Reasonable Rates</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                  Honest, transparent pricing for root canals, crowns, and cleaning procedures without compromised clinical quality.
+                </p>
+              </div>
+
+              <div class="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3">
+                <div class="size-12 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+                  <UIcon name="i-lucide-clock" class="size-6" />
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Convenient Hours</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                  Open until 10:00 PM six days a week, making it easy for students, professionals, and families to schedule care.
+                </p>
               </div>
             </div>
 
@@ -845,209 +828,199 @@ useSchemaOrg([
         </div>
       </section>
 
-      <!-- Services Section -->
-      <section id="services" class="py-16 lg:py-24 bg-slate-50 border-t border-slate-200/80 scroll-mt-20">
+      <!-- SERVICES / TREATMENTS SECTION -->
+      <section id="services" class="scroll-mt-24 py-16 lg:py-24 bg-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div class="text-center max-w-3xl mx-auto space-y-4 mb-16">
-            <span class="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-100/80 px-3 py-1 rounded-md">Our Treatments</span>
-            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Comprehensive Dental Services</h2>
-            <p class="text-base sm:text-lg text-slate-600">
-              We provide complete oral health services tailored to relieve discomfort and restore healthy, beautiful smiles.
+          <div class="text-center max-w-3xl mx-auto space-y-4 mb-14">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-cyan-100 text-cyan-800 text-xs font-bold uppercase tracking-wider">
+              <UIcon name="i-lucide-stethoscope" class="size-4" />
+              <span>Dental Services</span>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+              Comprehensive Dental Treatments & Surgery
+            </h2>
+            <p class="text-slate-600 text-base sm:text-lg">
+              Specialised oral care services tailored to relieve discomfort, restore tooth functionality, and improve your smile health.
             </p>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            
-            <!-- Service 1 -->
-            <div class="bg-white rounded-2xl p-8 border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
-              <div class="size-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-6">
-                <UIcon name="i-lucide-activity" class="size-6" />
-              </div>
-              <h3 class="text-xl font-bold text-slate-900 mb-3">Root Canal Treatment (RCT)</h3>
-              <p class="text-slate-600 text-sm leading-relaxed mb-6">
-                Smooth and gentle root canal treatments designed to relieve tooth pain, eliminate infection, and save your natural tooth structure.
-              </p>
-              <a :href="bookingUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:text-teal-800">
-                <span>Book RCT Consultation</span>
-                <UIcon name="i-lucide-chevron-right" class="size-4" />
-              </a>
-            </div>
-
-            <!-- Service 2 -->
-            <div class="bg-white rounded-2xl p-8 border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
-              <div class="size-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-6">
-                <UIcon name="i-lucide-sparkles" class="size-6" />
-              </div>
-              <h3 class="text-xl font-bold text-slate-900 mb-3">Scaling & Polishing</h3>
-              <p class="text-slate-600 text-sm leading-relaxed mb-6">
-                Professional dental cleaning to remove stubborn plaque, tartar, and surface stains for fresh breath and healthier gums.
-              </p>
-              <a :href="bookingUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:text-teal-800">
-                <span>Book Scaling Appointment</span>
-                <UIcon name="i-lucide-chevron-right" class="size-4" />
-              </a>
-            </div>
-
-            <!-- Service 3 -->
-            <div class="bg-white rounded-2xl p-8 border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
-              <div class="size-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-6">
-                <UIcon name="i-lucide-shield" class="size-6" />
-              </div>
-              <h3 class="text-xl font-bold text-slate-900 mb-3">Dental Crowns & Restorations</h3>
-              <p class="text-slate-600 text-sm leading-relaxed mb-6">
-                Durable, natural-looking dental crowns and caps engineered to protect weakened teeth and fully restore bite function.
-              </p>
-              <a :href="bookingUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:text-teal-800">
-                <span>Enquire About Crowns</span>
-                <UIcon name="i-lucide-chevron-right" class="size-4" />
-              </a>
-            </div>
-
-            <!-- Service 4 -->
-            <div class="bg-white rounded-2xl p-8 border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
-              <div class="size-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-6">
-                <UIcon name="i-lucide-stethoscope" class="size-6" />
-              </div>
-              <h3 class="text-xl font-bold text-slate-900 mb-3">Dental Examination & Diagnosis</h3>
-              <p class="text-slate-600 text-sm leading-relaxed mb-6">
-                Thorough oral examinations and diagnostic assessments with full step-by-step explanations of your treatment options.
-              </p>
-              <a :href="bookingUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:text-teal-800">
-                <span>Book Oral Exam</span>
-                <UIcon name="i-lucide-chevron-right" class="size-4" />
-              </a>
-            </div>
-
-            <!-- Service 5 -->
-            <div class="bg-white rounded-2xl p-8 border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
-              <div class="size-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-6">
-                <UIcon name="i-lucide-file-text" class="size-6" />
-              </div>
-              <h3 class="text-xl font-bold text-slate-900 mb-3">Tooth Fillings & Cavity Repair</h3>
-              <p class="text-slate-600 text-sm leading-relaxed mb-6">
-                Quality composite cavity restorations to seal teeth, halt tooth decay, and preserve your natural tooth shape.
-              </p>
-              <a :href="bookingUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:text-teal-800">
-                <span>Schedule Filling</span>
-                <UIcon name="i-lucide-chevron-right" class="size-4" />
-              </a>
-            </div>
-
-            <!-- Service 6 -->
-            <div class="bg-white rounded-2xl p-8 border border-slate-200/80 shadow-2xs hover:shadow-md transition-shadow">
-              <div class="size-12 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-6">
-                <UIcon name="i-lucide-smile" class="size-6" />
-              </div>
-              <h3 class="text-xl font-bold text-slate-900 mb-3">Preventive Oral Healthcare</h3>
-              <p class="text-slate-600 text-sm leading-relaxed mb-6">
-                Personalized advice and hygiene care routines to protect teeth and gums long-term for adults and families.
-              </p>
-              <a :href="bookingUrl" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sm font-bold text-teal-700 hover:text-teal-800">
-                <span>Learn Preventive Care</span>
-                <UIcon name="i-lucide-chevron-right" class="size-4" />
-              </a>
-            </div>
-
-          </div>
-
-        </div>
-      </section>
-
-      <!-- Mid-Page Conversion CTA -->
-      <section class="py-16 bg-teal-900 text-white relative overflow-hidden">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 space-y-6">
-          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-pretty max-w-2xl mx-auto">
-            Ready for Comfortable & Gentle Dental Care?
-          </h2>
-          <p class="text-teal-100 text-base sm:text-lg max-w-xl mx-auto">
-            Book your appointment online today or give our H-13 Islamabad reception a call.
-          </p>
-          <div class="pt-4 flex flex-col sm:flex-row justify-center gap-4">
-            <a
-              :href="bookingUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="px-8 py-3.5 rounded-xl bg-white text-teal-900 font-bold text-base hover:bg-teal-50 transition-colors shadow-md"
-            >
-              Book Online Now
-            </a>
-            <a
-              :href="`tel:${businessPhoneUri}`"
-              class="px-8 py-3.5 rounded-xl border border-teal-400 text-white font-semibold text-base hover:bg-teal-800 transition-colors"
-            >
-              Call {{ businessPhone }}
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <!-- Patient Reviews Section -->
-      <section id="reviews" class="py-16 lg:py-24 bg-white scroll-mt-20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-3 py-1 rounded-md">Verified Feedback</span>
-              <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-2">What Our Patients Say</h2>
-            </div>
-
-            <div class="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
-              <div class="text-3xl font-extrabold text-slate-900">{{ ratingScore.toFixed(1) }}</div>
-              <div>
-                <div class="flex text-amber-400 gap-0.5">
-                  <UIcon name="i-lucide-star" class="size-4 fill-amber-400" />
-                  <UIcon name="i-lucide-star" class="size-4 fill-amber-400" />
-                  <UIcon name="i-lucide-star" class="size-4 fill-amber-400" />
-                  <UIcon name="i-lucide-star" class="size-4 fill-amber-400" />
-                  <UIcon name="i-lucide-star" class="size-4 fill-amber-400" />
-                </div>
-                <div class="text-xs text-slate-500 font-medium mt-1">Based on {{ ratingCount }} Google Reviews</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Reviews Grid -->
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div
-              v-for="rev in reviewsList"
-              :key="rev.id"
-              class="bg-slate-50 rounded-2xl p-6 border border-slate-200/80 flex flex-col justify-between"
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div 
+              v-for="(service, idx) in servicesList" 
+              :key="idx"
+              class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-cyan-300 hover:shadow-md transition-all flex flex-col justify-between"
             >
               <div class="space-y-4">
+                <div class="size-12 rounded-xl bg-(--brand-soft) text-(--brand-ink) flex items-center justify-center border border-cyan-100">
+                  <UIcon :name="service.icon" class="size-6" />
+                </div>
+                <h3 class="text-xl font-bold text-slate-900">{{ service.title }}</h3>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                  {{ service.desc }}
+                </p>
+              </div>
+              <div class="pt-6 border-t border-slate-200/60 mt-4">
+                <a 
+                  :href="appointmentUrl"
+                  :target="appointmentUrl.startsWith('http') ? '_blank' : undefined"
+                  :rel="appointmentUrl.startsWith('http') ? 'noopener noreferrer' : undefined"
+                  class="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-700 hover:text-cyan-900"
+                >
+                  <span>Inquire / Book</span>
+                  <UIcon name="i-lucide-arrow-right" class="size-3.5" />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Direct Appointment Banner inside Services -->
+          <div class="mt-12 p-8 rounded-2xl bg-linear-to-r from-sky-900 to-cyan-950 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-lg">
+            <div class="space-y-2 text-center md:text-left">
+              <h3 class="text-2xl font-bold">Need Urgent Dental Advice or Consultation?</h3>
+              <p class="text-sky-200 text-sm max-w-xl">
+                Book your session online or reach our reception directly by phone. We are open from 11:00 AM to 10:00 PM.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 shrink-0">
+              <a 
+                :href="appointmentUrl"
+                :target="appointmentUrl.startsWith('http') ? '_blank' : undefined"
+                :rel="appointmentUrl.startsWith('http') ? 'noopener noreferrer' : undefined"
+                class="px-5 py-3 rounded-xl bg-white text-cyan-950 font-bold text-sm hover:bg-sky-50 shadow-xs transition-colors"
+              >
+                Book Appointment
+              </a>
+              <a 
+                :href="phoneTelHref"
+                class="px-5 py-3 rounded-xl border border-sky-700 text-white font-medium text-sm hover:bg-sky-900 transition-colors"
+              >
+                Call Clinic
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WHY CHOOSE US -->
+      <section class="py-16 lg:py-20 bg-slate-50 border-t border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="text-center max-w-3xl mx-auto space-y-3 mb-12">
+            <h2 class="text-3xl font-bold text-slate-900">Why Patients Recommend Us</h2>
+            <p class="text-slate-600 text-base">
+              Feedback from over 140 patients highlights our clear communication, patient empathy, and reliable dental care.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="bg-white p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+              <div class="size-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+                <UIcon name="i-lucide-star" class="size-5 fill-amber-400 text-amber-400" />
+              </div>
+              <h3 class="text-xl font-bold text-slate-900">5.0 Star Rating</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Consistently rated 5 stars across 140+ verified patient reviews on Google for professional and attentive dental treatments.
+              </p>
+            </div>
+
+            <div class="bg-white p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+              <div class="size-10 rounded-lg bg-cyan-50 text-cyan-700 flex items-center justify-center font-bold">
+                <UIcon name="i-lucide-message-square" class="size-5" />
+              </div>
+              <h3 class="text-xl font-bold text-slate-900">Step-by-Step Guidance</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Patients regularly appreciate that every detail of the procedure is discussed beforehand, reducing anxiety during RCT or scaling.
+              </p>
+            </div>
+
+            <div class="bg-white p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+              <div class="size-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
+                <UIcon name="i-lucide-coins" class="size-5" />
+              </div>
+              <h3 class="text-xl font-bold text-slate-900">Reasonable & Fair Rates</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                High quality dental care offered at reasonable rates, making essential oral treatments accessible for students and local residents.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REVIEWS SECTION -->
+      <section id="reviews" class="scroll-mt-24 py-16 lg:py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div class="space-y-3">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-100 text-amber-900 text-xs font-bold uppercase tracking-wider">
+                <UIcon name="i-lucide-star" class="size-4 text-amber-600 fill-amber-500" />
+                <span>Patient Feedback</span>
+              </div>
+              <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+                Selected Patient Reviews
+              </h2>
+              <p class="text-slate-600 text-base max-w-xl">
+                Read authentic experiences from patients treated at {{ businessTitle }}.
+              </p>
+            </div>
+
+            <!-- Overall Rating Summary Card -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 shrink-0 flex items-center gap-4">
+              <div class="text-center">
+                <span class="block text-3xl font-black text-slate-900 leading-none">5.0</span>
+                <span class="text-xs text-slate-500 font-medium">Out of 5</span>
+              </div>
+              <div class="border-l border-slate-200 pl-4 space-y-1">
+                <div class="flex text-amber-400 gap-0.5">
+                  <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-4 fill-amber-400" />
+                </div>
+                <p class="text-xs font-medium text-slate-600">{{ reviewCountVal }} Total Reviews</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reviews Cards Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div 
+              v-for="rev in reviewsList" 
+              :key="rev.id"
+              class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-2xs flex flex-col justify-between space-y-4"
+            >
+              <div class="space-y-3">
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-3">
-                    <img
-                      v-if="rev.picture"
-                      :src="rev.picture"
-                      :alt="`${rev.name}'s profile picture`"
-                      class="size-10 rounded-full object-cover border border-slate-200"
-                      loading="lazy"
-                      decoding="async"
-                      referrerpolicy="no-referrer"
-                    />
-                    <div v-else class="size-10 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-sm">
-                      {{ rev.name.charAt(0).toUpperCase() }}
+                    <div class="size-10 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center overflow-hidden shrink-0">
+                      <img 
+                        v-if="rev.avatar" 
+                        :src="rev.avatar" 
+                        :alt="rev.name" 
+                        decoding="async"
+                        loading="lazy"
+                        referrerpolicy="no-referrer"
+                        class="w-full h-full object-cover"
+                      />
+                      <span v-else>{{ rev.name.charAt(0).toUpperCase() }}</span>
                     </div>
                     <div>
-                      <span class="block font-bold text-slate-900 text-sm leading-tight">{{ rev.name }}</span>
-                      <span class="block text-xs text-slate-500">{{ rev.when }}</span>
+                      <h3 class="text-sm font-bold text-slate-900 leading-tight">{{ rev.name }}</h3>
+                      <span class="text-xs text-slate-500">{{ rev.when }}</span>
                     </div>
                   </div>
-
-                  <div class="flex text-amber-400 text-xs">
-                    <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-3.5 fill-amber-400" />
+                  <div class="flex text-amber-400">
+                    <UIcon v-for="s in rev.rating" :key="s" name="i-lucide-star" class="size-3.5 fill-amber-400" />
                   </div>
                 </div>
 
-                <p class="text-slate-700 text-sm leading-relaxed italic">
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed italic">
                   "{{ rev.text }}"
                 </p>
               </div>
 
-              <div class="mt-6 pt-4 border-t border-slate-200/60 text-xs text-slate-400 flex items-center justify-between">
-                <span>Verified Patient Review</span>
-                <UIcon name="i-lucide-check" class="size-4 text-teal-600" />
+              <div class="pt-3 border-t border-slate-200/60 flex items-center justify-between text-xs text-slate-400">
+                <span class="inline-flex items-center gap-1">
+                  <UIcon name="i-lucide-check-circle" class="size-3.5 text-emerald-600" />
+                  Verified Patient
+                </span>
+                <span>Google Review</span>
               </div>
             </div>
           </div>
@@ -1055,386 +1028,489 @@ useSchemaOrg([
         </div>
       </section>
 
-      <!-- Opening Hours Section -->
-      <section id="hours" class="py-16 lg:py-24 bg-slate-50 border-t border-slate-200/80 scroll-mt-20">
+      <!-- OPENING HOURS SECTION -->
+      <section id="hours" class="scroll-mt-24 py-16 lg:py-20 bg-slate-50 border-t border-slate-200">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div class="text-center space-y-4 mb-12">
-            <span class="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-100/80 px-3 py-1 rounded-md">Schedule</span>
-            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Clinic Opening Hours</h2>
-            <p class="text-slate-600 text-base">Plan your visit to {{ businessTitle }} in H-13 Islamabad.</p>
+          <div class="text-center space-y-3 mb-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-cyan-100 text-cyan-800 text-xs font-bold uppercase tracking-wider">
+              <UIcon name="i-lucide-clock" class="size-4" />
+              <span>Timings</span>
+            </div>
+            <h2 class="text-3xl font-bold text-slate-900">Clinic Opening Hours</h2>
+            <p class="text-slate-600 text-sm sm:text-base">
+              Operating six days a week to accommodate your schedule.
+            </p>
           </div>
 
-          <div class="bg-white rounded-2xl shadow-2xs border border-slate-200 overflow-hidden">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="divide-y divide-slate-100">
-              <div
-                v-for="item in formattedHours"
+              <div 
+                v-for="item in hoursMap" 
                 :key="item.day"
                 class="px-6 py-4 flex items-center justify-between transition-colors"
-                :class="item.isToday ? 'bg-teal-50/70 font-semibold' : 'hover:bg-slate-50/50'"
+                :class="{
+                  'bg-cyan-50/70 font-semibold text-cyan-950': currentDayName === item.day,
+                  'hover:bg-slate-50': currentDayName !== item.day
+                }"
               >
                 <div class="flex items-center gap-3">
-                  <span class="text-base text-slate-900 font-medium">{{ item.day }}</span>
-                  <span v-if="item.isToday" class="text-xs bg-teal-600 text-white px-2 py-0.5 rounded-full font-bold">Today</span>
+                  <span class="text-sm font-medium text-slate-900 w-28">{{ item.day }}</span>
+                  <span 
+                    v-if="currentDayName === item.day" 
+                    class="text-3xs uppercase px-2 py-0.5 rounded-full bg-cyan-200 text-cyan-900 font-bold"
+                  >
+                    Today
+                  </span>
                 </div>
 
-                <div class="text-sm">
-                  <span v-if="item.isClosed" class="text-rose-600 font-bold px-2.5 py-1 bg-rose-50 rounded-md">Closed</span>
-                  <span v-else class="text-slate-700 font-semibold">{{ item.time }}</span>
+                <div>
+                  <span 
+                    v-if="item.isClosed" 
+                    class="inline-flex items-center px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 text-xs font-bold"
+                  >
+                    Closed
+                  </span>
+                  <span 
+                    v-else 
+                    class="text-sm text-slate-700 font-semibold"
+                  >
+                    {{ item.text }}
+                  </span>
                 </div>
               </div>
             </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 text-center text-xs text-slate-500">
+              Timezone: {{ b?.timezone || 'Asia/Karachi' }} • Walk-ins & Prior Appointments Welcome
+            </div>
           </div>
-
         </div>
       </section>
 
-      <!-- Location Section -->
-      <section id="location" class="py-16 lg:py-24 bg-white scroll-mt-20">
+      <!-- LOCATION SECTION -->
+      <section id="location" class="scroll-mt-24 py-16 lg:py-24 bg-white border-t border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             
+            <!-- Left Location Details -->
             <div class="lg:col-span-5 space-y-6">
-              <span class="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-3 py-1 rounded-md">Find Us</span>
-              <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Our Location</h2>
-              
-              <div class="space-y-4">
-                <div class="flex gap-4">
-                  <div class="size-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
-                    <UIcon name="i-lucide-map-pin" class="size-5" />
-                  </div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-cyan-100 text-cyan-800 text-xs font-bold uppercase tracking-wider">
+                <UIcon name="i-lucide-map-pin" class="size-4" />
+                <span>Visit Us</span>
+              </div>
+              <h2 class="text-3xl font-bold text-slate-900 tracking-tight">
+                Clinic Location & Directions
+              </h2>
+              <p class="text-slate-600 text-base leading-relaxed">
+                Conveniently located in sector H-13, Islamabad, making it easily accessible for university students, local residents, and surrounding areas.
+              </p>
+
+              <div class="space-y-4 pt-2">
+                <div class="flex items-start gap-3.5 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <UIcon name="i-lucide-map-pin" class="size-5 text-cyan-600 shrink-0 mt-0.5" />
                   <div>
-                    <h3 class="font-bold text-slate-900 text-base">Full Address</h3>
-                    <p class="text-slate-600 text-sm mt-1 leading-relaxed">{{ businessAddress }}</p>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Address</h3>
+                    <p class="text-sm font-medium text-slate-900 mt-1">{{ formattedAddress }}</p>
+                    <p class="text-xs text-slate-500 mt-1">Landmark: Opposite Golden Era Hostel, near NUST University</p>
                   </div>
                 </div>
 
-                <div class="flex gap-4">
-                  <div class="size-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
-                    <UIcon name="i-lucide-phone" class="size-5" />
-                  </div>
+                <div class="flex items-start gap-3.5 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <UIcon name="i-lucide-phone" class="size-5 text-cyan-600 shrink-0 mt-0.5" />
                   <div>
-                    <h3 class="font-bold text-slate-900 text-base">Phone Contact</h3>
-                    <a :href="`tel:${businessPhoneUri}`" class="text-teal-700 hover:text-teal-800 text-sm font-semibold block mt-1">
-                      {{ businessPhone }}
-                    </a>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Phone Contact</h3>
+                    <p class="text-sm font-bold text-slate-900 mt-1">{{ businessPhone }}</p>
                   </div>
                 </div>
 
-                <div class="flex gap-4">
-                  <div class="size-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
-                    <UIcon name="i-lucide-navigation" class="size-5" />
-                  </div>
+                <div class="flex items-start gap-3.5 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <UIcon name="i-lucide-navigation" class="size-5 text-cyan-600 shrink-0 mt-0.5" />
                   <div>
-                    <h3 class="font-bold text-slate-900 text-base">Landmark</h3>
-                    <p class="text-slate-600 text-sm mt-1">Opposite Golden Era Hostel, near NUST University in H-13.</p>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Plus Code</h3>
+                    <p class="text-sm font-medium text-slate-900 mt-1">{{ b?.plus_code || 'JXRJ+V2 Islamabad' }}</p>
                   </div>
                 </div>
               </div>
 
-              <div class="pt-4">
-                <a
-                  :href="mapsUrl"
+              <div class="pt-2">
+                <a 
+                  :href="googleMapsUrl"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-2xs transition-colors"
+                  class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition-colors shadow-xs"
                 >
                   <UIcon name="i-lucide-external-link" class="size-4" />
-                  <span>Get Directions on Google Maps</span>
+                  <span>Open in Google Maps</span>
                 </a>
               </div>
             </div>
 
-            <!-- Embedded Google Map -->
+            <!-- Right Map Embed -->
             <div class="lg:col-span-7">
-              <div class="rounded-2xl overflow-hidden border border-slate-200 shadow-md aspect-16/10 sm:aspect-16/9 bg-slate-100 relative">
-                <iframe
-                  :src="googleMapsIframeUrl"
-                  width="100%"
-                  height="100%"
-                  style="border:0;"
+              <div class="w-full h-96 lg:h-[450px] rounded-2xl overflow-hidden border border-slate-300 shadow-md bg-slate-100">
+                <iframe 
+                  :src="mapEmbedUrl" 
+                  width="100%" 
+                  height="100%" 
+                  style="border:0;" 
                   allowfullscreen
-                  loading="lazy"
+                  loading="lazy" 
                   referrerpolicy="no-referrer-when-downgrade"
-                  title="Google Maps Location for Arwa Dental Surgery"
-                  class="w-full h-full"
+                  title="Clinic location map"
                 ></iframe>
               </div>
             </div>
 
           </div>
-
         </div>
       </section>
 
-      <!-- FAQ Section -->
-      <section id="faq" class="py-16 lg:py-24 bg-slate-50 border-t border-slate-200/80 scroll-mt-20">
+      <!-- FAQ SECTION -->
+      <section id="faq" class="scroll-mt-24 py-16 lg:py-24 bg-slate-50 border-t border-slate-200">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div class="text-center space-y-4 mb-12">
-            <span class="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-100/80 px-3 py-1 rounded-md">Common Questions</span>
-            <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Frequently Asked Questions</h2>
+          <div class="text-center space-y-3 mb-12">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-cyan-100 text-cyan-800 text-xs font-bold uppercase tracking-wider">
+              <UIcon name="i-lucide-help-circle" class="size-4" />
+              <span>Questions & Answers</span>
+            </div>
+            <h2 class="text-3xl font-bold text-slate-900 tracking-tight">
+              Frequently Asked Questions
+            </h2>
+            <p class="text-slate-600 text-base">
+              Common questions about appointments, treatments, and clinic access.
+            </p>
           </div>
 
           <div class="space-y-4">
-            <details
-              v-for="(faq, idx) in faqItems"
+            <details 
+              v-for="(faq, idx) in faqList" 
               :key="idx"
-              class="group bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs [&_summary::-webkit-details-marker]:hidden"
+              class="group bg-white rounded-2xl border border-slate-200/80 p-6 [&_summary::-webkit-details-marker]:hidden"
             >
-              <summary class="flex items-center justify-between font-bold text-slate-900 text-base sm:text-lg cursor-pointer list-none">
-                <span>{{ faq.label }}</span>
-                <span class="size-8 rounded-full bg-slate-100 group-open:bg-teal-100 text-slate-600 group-open:text-teal-700 flex items-center justify-center shrink-0 transition-colors">
-                  <UIcon name="i-lucide-chevron-down" class="size-5 group-open:rotate-180 transition-transform duration-200" />
+              <summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 text-base sm:text-lg focus:outline-hidden">
+                <span>{{ faq.q }}</span>
+                <span class="ml-4 shrink-0 transition-transform group-open:rotate-180">
+                  <UIcon name="i-lucide-chevron-down" class="size-5 text-slate-500" />
                 </span>
               </summary>
-              <p class="mt-4 text-slate-600 text-sm leading-relaxed pt-2 border-t border-slate-100">
-                {{ faq.content }}
-              </p>
+              <div class="mt-4 pt-3 border-t border-slate-100 text-sm sm:text-base text-slate-600 leading-relaxed">
+                {{ faq.a }}
+              </div>
             </details>
           </div>
-
         </div>
       </section>
 
-      <!-- Contact Section -->
-      <section id="contact" class="py-16 lg:py-24 bg-white scroll-mt-20">
+      <!-- CONTACT SECTION & FORM -->
+      <section id="contact" class="scroll-mt-24 py-16 lg:py-24 bg-white border-t border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
+          <div class="max-w-3xl mx-auto text-center space-y-3 mb-14">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-cyan-100 text-cyan-800 text-xs font-bold uppercase tracking-wider">
+              <UIcon name="i-lucide-mail" class="size-4" />
+              <span>Get In Touch</span>
+            </div>
+            <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+              Contact Arwa Dental Surgery
+            </h2>
+            <p class="text-slate-600 text-base sm:text-lg">
+              Have a question about a treatment or want to schedule an examination? Reach out to us directly.
+            </p>
+          </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
             
-            <!-- Contact Details Column -->
+            <!-- Column 1: Direct Channels -->
             <div class="lg:col-span-5 space-y-6">
-              <span class="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-3 py-1 rounded-md">Get In Touch</span>
-              <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Send Us an Enquiry</h2>
-              <p class="text-slate-600 text-base">
-                Have a question regarding dental treatments, fees, or scheduling? Send us a message or call our reception directly.
-              </p>
+              <div class="p-8 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-6">
+                <h3 class="text-xl font-bold text-slate-900">Direct Contact Information</h3>
+                
+                <div class="space-y-4">
+                  <a 
+                    :href="phoneTelHref"
+                    class="flex items-center gap-4 p-4 rounded-xl bg-white border border-slate-200/80 hover:border-cyan-400 transition-colors group"
+                  >
+                    <div class="size-11 rounded-lg bg-cyan-50 text-cyan-700 flex items-center justify-center shrink-0">
+                      <UIcon name="i-lucide-phone" class="size-5" />
+                    </div>
+                    <div>
+                      <span class="block text-xs font-bold uppercase text-slate-400">Call Us</span>
+                      <span class="text-base font-bold text-slate-900 group-hover:text-cyan-700">{{ businessPhone }}</span>
+                    </div>
+                  </a>
 
-              <div class="space-y-4 pt-4">
-                <div class="flex items-center gap-3">
-                  <div class="size-10 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center">
-                    <UIcon name="i-lucide-phone" class="size-5" />
-                  </div>
-                  <div>
-                    <span class="block text-xs text-slate-500 font-medium">Direct Reception</span>
-                    <a :href="`tel:${businessPhoneUri}`" class="text-sm font-bold text-slate-900 hover:text-teal-700">
-                      {{ businessPhone }}
-                    </a>
-                  </div>
+                  <a 
+                    :href="appointmentUrl"
+                    :target="appointmentUrl.startsWith('http') ? '_blank' : undefined"
+                    :rel="appointmentUrl.startsWith('http') ? 'noopener noreferrer' : undefined"
+                    class="flex items-center gap-4 p-4 rounded-xl bg-white border border-slate-200/80 hover:border-cyan-400 transition-colors group"
+                  >
+                    <div class="size-11 rounded-lg bg-cyan-50 text-cyan-700 flex items-center justify-center shrink-0">
+                      <UIcon name="i-lucide-calendar" class="size-5" />
+                    </div>
+                    <div>
+                      <span class="block text-xs font-bold uppercase text-slate-400">Appointment Portal</span>
+                      <span class="text-base font-bold text-slate-900 group-hover:text-cyan-700">Book Patient Slot</span>
+                    </div>
+                  </a>
+
+                  <a 
+                    :href="googleMapsUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center gap-4 p-4 rounded-xl bg-white border border-slate-200/80 hover:border-cyan-400 transition-colors group"
+                  >
+                    <div class="size-11 rounded-lg bg-cyan-50 text-cyan-700 flex items-center justify-center shrink-0">
+                      <UIcon name="i-lucide-map-pin" class="size-5" />
+                    </div>
+                    <div>
+                      <span class="block text-xs font-bold uppercase text-slate-400">Clinic Address</span>
+                      <span class="text-sm font-semibold text-slate-900 group-hover:text-cyan-700">{{ formattedAddress }}</span>
+                    </div>
+                  </a>
                 </div>
 
-                <div class="flex items-center gap-3">
-                  <div class="size-10 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center">
-                    <UIcon name="i-lucide-calendar" class="size-5" />
-                  </div>
-                  <div>
-                    <span class="block text-xs text-slate-500 font-medium">Online Patient Portal</span>
-                    <a :href="bookingUrl" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-teal-700 hover:underline">
-                      Schedule via hcloud.pk
-                    </a>
-                  </div>
+                <div class="pt-2 text-xs text-slate-500 leading-relaxed border-t border-slate-200">
+                  <p class="font-semibold text-slate-700 mb-1">Clinic Timings:</p>
+                  <p>Mon–Thu, Sat–Sun: 11:00 AM – 10:00 PM</p>
+                  <p class="text-rose-600 font-medium">Friday: Closed</p>
                 </div>
               </div>
             </div>
 
-            <!-- Contact Form Column -->
+            <!-- Column 2: Mailto Contact Form -->
             <div class="lg:col-span-7">
-              <div class="bg-slate-50 rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-2xs">
-                
-                <h3 class="text-xl font-bold text-slate-900 mb-2">Send a Direct Message</h3>
-                <p class="text-xs text-slate-500 mb-6">
-                  Note: This form opens your device's email application with your enquiry pre-filled ready to send.
-                </p>
+              <div class="p-8 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-6">
+                <div>
+                  <h3 class="text-xl font-bold text-slate-900">Send an Enquiry</h3>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                    Fill out the form below. This form prepares an email directly in your device's mail application.
+                  </p>
+                </div>
 
-                <form @submit.prevent="handleContactSubmit" class="space-y-4" novalidate>
+                <form @submit.prevent="handleFormSubmit" class="space-y-4" novalidate>
                   
-                  <!-- Honeypot -->
-                  <div class="hidden" aria-hidden="true">
-                    <label for="website">Website</label>
-                    <input
-                      type="text"
-                      id="website"
-                      name="website"
-                      v-model="formState.website"
-                      tabindex="-1"
-                      autocomplete="off"
+                  <!-- Honeypot Field -->
+                  <div class="sr-only" aria-hidden="true">
+                    <label for="website-hp">Leave this field blank</label>
+                    <input 
+                      id="website-hp" 
+                      type="text" 
+                      v-model="formState.website" 
+                      tabindex="-1" 
+                      autocomplete="off" 
                     />
                   </div>
 
+                  <!-- Name -->
                   <div>
-                    <label for="name" class="block text-sm font-semibold text-slate-800 mb-1">
-                      Full Name <span class="text-rose-500">*</span>
+                    <label for="contact-name" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                      Your Name <span class="text-rose-500">*</span>
                     </label>
-                    <input
-                      type="text"
-                      id="name"
+                    <input 
+                      id="contact-name" 
+                      type="text" 
                       v-model="formState.name"
-                      autocomplete="name"
                       required
                       maxlength="100"
-                      class="w-full px-4 py-2.5 rounded-lg border bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-teal-600"
-                      :class="formErrors.name ? 'border-rose-400' : 'border-slate-300'"
+                      autocomplete="name"
+                      placeholder="e.g. Asad Khan"
+                      class="w-full px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
+                      :class="{ 'border-rose-500 ring-1 ring-rose-500': formErrors.name }"
                       :aria-invalid="!!formErrors.name"
-                      :aria-describedby="formErrors.name ? 'name-error' : undefined"
+                      :aria-describedby="formErrors.name ? 'err-name' : undefined"
                     />
-                    <p v-if="formErrors.name" id="name-error" class="mt-1 text-xs text-rose-600">{{ formErrors.name }}</p>
+                    <p v-if="formErrors.name" id="err-name" class="text-xs text-rose-600 mt-1 font-medium">
+                      {{ formErrors.name }}
+                    </p>
                   </div>
 
-                  <div>
-                    <label for="email" class="block text-sm font-semibold text-slate-800 mb-1">
-                      Email Address <span class="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="email"
-                      id="email"
-                      v-model="formState.email"
-                      autocomplete="email"
-                      required
-                      maxlength="254"
-                      class="w-full px-4 py-2.5 rounded-lg border bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-teal-600"
-                      :class="formErrors.email ? 'border-rose-400' : 'border-slate-300'"
-                      :aria-invalid="!!formErrors.email"
-                      :aria-describedby="formErrors.email ? 'email-error' : undefined"
-                    />
-                    <p v-if="formErrors.email" id="email-error" class="mt-1 text-xs text-rose-600">{{ formErrors.email }}</p>
+                  <!-- Email & Phone Grid -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="contact-email" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Email Address <span class="text-rose-500">*</span>
+                      </label>
+                      <input 
+                        id="contact-email" 
+                        type="email" 
+                        v-model="formState.email"
+                        required
+                        maxlength="254"
+                        autocomplete="email"
+                        placeholder="e.g. patient@example.com"
+                        class="w-full px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
+                        :class="{ 'border-rose-500 ring-1 ring-rose-500': formErrors.email }"
+                        :aria-invalid="!!formErrors.email"
+                        :aria-describedby="formErrors.email ? 'err-email' : undefined"
+                      />
+                      <p v-if="formErrors.email" id="err-email" class="text-xs text-rose-600 mt-1 font-medium">
+                        {{ formErrors.email }}
+                      </p>
+                    </div>
+
+                    <div>
+                      <label for="contact-phone" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Phone Number <span class="text-slate-400 font-normal">(Optional)</span>
+                      </label>
+                      <input 
+                        id="contact-phone" 
+                        type="tel" 
+                        v-model="formState.phone"
+                        maxlength="30"
+                        autocomplete="tel"
+                        placeholder="+92 300 0000000"
+                        class="w-full px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
+                        :class="{ 'border-rose-500 ring-1 ring-rose-500': formErrors.phone }"
+                        :aria-invalid="!!formErrors.phone"
+                        :aria-describedby="formErrors.phone ? 'err-phone' : undefined"
+                      />
+                      <p v-if="formErrors.phone" id="err-phone" class="text-xs text-rose-600 mt-1 font-medium">
+                        {{ formErrors.phone }}
+                      </p>
+                    </div>
                   </div>
 
+                  <!-- Message -->
                   <div>
-                    <label for="phone" class="block text-sm font-semibold text-slate-800 mb-1">
-                      Phone Number (Optional)
+                    <label for="contact-message" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                      Message / Treatment Query <span class="text-rose-500">*</span>
                     </label>
-                    <input
-                      type="tel"
-                      id="phone"
-                      v-model="formState.phone"
-                      autocomplete="tel"
-                      maxlength="30"
-                      class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-teal-600"
-                    />
-                  </div>
-
-                  <div>
-                    <label for="message" class="block text-sm font-semibold text-slate-800 mb-1">
-                      Your Message <span class="text-rose-500">*</span>
-                    </label>
-                    <textarea
-                      id="message"
+                    <textarea 
+                      id="contact-message" 
+                      rows="4" 
                       v-model="formState.message"
-                      rows="4"
                       required
                       maxlength="2000"
-                      class="w-full px-4 py-2.5 rounded-lg border bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-teal-600"
-                      :class="formErrors.message ? 'border-rose-400' : 'border-slate-300'"
+                      placeholder="Describe your inquiry or requested treatment..."
+                      class="w-full px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:outline-hidden focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
+                      :class="{ 'border-rose-500 ring-1 ring-rose-500': formErrors.message }"
                       :aria-invalid="!!formErrors.message"
-                      :aria-describedby="formErrors.message ? 'message-error' : undefined"
+                      :aria-describedby="formErrors.message ? 'err-message' : undefined"
                     ></textarea>
-                    <p v-if="formErrors.message" id="message-error" class="mt-1 text-xs text-rose-600">{{ formErrors.message }}</p>
+                    <p v-if="formErrors.message" id="err-message" class="text-xs text-rose-600 mt-1 font-medium">
+                      {{ formErrors.message }}
+                    </p>
                   </div>
 
-                  <button
-                    type="submit"
-                    :disabled="formStatus === 'sending'"
-                    class="w-full py-3.5 px-6 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-xs transition-colors min-h-[44px] flex items-center justify-center gap-2"
-                  >
-                    <UIcon name="i-lucide-send" class="size-4" />
-                    <span>Prepare Message in Email App</span>
-                  </button>
+                  <!-- Explanatory note -->
+                  <p class="text-xs text-slate-500 italic">
+                    Note: Submitting this form opens your email app with your message ready to send.
+                  </p>
 
-                  <div
-                    v-if="formFeedback"
-                    role="status"
+                  <!-- Submit Button -->
+                  <div>
+                    <button
+                      type="submit"
+                      :disabled="formStatus === 'sending'"
+                      class="w-full py-3.5 px-6 rounded-xl bg-(--brand) hover:bg-(--brand-dark) text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      <UIcon name="i-lucide-send" class="size-4" />
+                      <span>Prepare & Send Email</span>
+                    </button>
+                  </div>
+
+                  <!-- Accessible Feedback Message -->
+                  <div 
+                    v-if="formFeedbackMessage" 
                     aria-live="polite"
-                    class="p-4 rounded-lg text-xs leading-relaxed mt-4"
-                    :class="formStatus === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'"
+                    class="p-4 rounded-xl text-xs sm:text-sm font-medium leading-relaxed"
+                    :class="formStatus === 'success' ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-rose-50 text-rose-900 border border-rose-200'"
                   >
-                    {{ formFeedback }}
+                    {{ formFeedbackMessage }}
                   </div>
 
                 </form>
-
               </div>
             </div>
 
           </div>
-
         </div>
       </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-slate-900 text-slate-300 border-t border-slate-800 py-12">
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-300 pt-16 pb-24 md:pb-12 border-t border-slate-800">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 pb-8 border-b border-slate-800 text-sm">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-slate-800">
           
-          <div class="space-y-3 md:col-span-1">
-            <span class="text-lg font-bold text-white block">{{ businessTitle }}</span>
+          <!-- Col 1: Brand -->
+          <div class="space-y-4">
+            <div class="flex items-center gap-3 text-white">
+              <div class="size-9 rounded-lg bg-cyan-600 text-white flex items-center justify-center font-bold">
+                <UIcon name="i-lucide-activity" class="size-5" />
+              </div>
+              <span class="text-lg font-bold">{{ businessTitle }}</span>
+            </div>
             <p class="text-xs text-slate-400 leading-relaxed">
-              Gentle, modern dental surgery offering RCT, scaling, crowns, and oral healthcare in H-13 Islamabad.
+              Gentle, high-quality dental surgery in H-13, Islamabad. Specialising in scaling, root canals, crowns, and diagnostic consultations.
             </p>
+            <div class="text-xs text-amber-400 font-medium">
+              ★ 5.0 Rating (140+ Patient Reviews)
+            </div>
           </div>
 
-          <div>
-            <h4 class="font-bold text-white mb-3 text-xs uppercase tracking-wider">Quick Navigation</h4>
+          <!-- Col 2: In-Page Navigation -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-white">Quick Links</h3>
             <ul class="space-y-2 text-xs">
-              <li><a href="#about" class="hover:text-teal-400">About Us</a></li>
-              <li><a href="#services" class="hover:text-teal-400">Services</a></li>
-              <li><a href="#reviews" class="hover:text-teal-400">Reviews</a></li>
-              <li><a href="#hours" class="hover:text-teal-400">Opening Hours</a></li>
-              <li><a href="#location" class="hover:text-teal-400">Location</a></li>
+              <li><a href="#about" class="hover:text-white transition-colors">About Clinic</a></li>
+              <li><a href="#services" class="hover:text-white transition-colors">Dental Treatments</a></li>
+              <li><a href="#reviews" class="hover:text-white transition-colors">Patient Reviews</a></li>
+              <li><a href="#hours" class="hover:text-white transition-colors">Clinic Hours</a></li>
+              <li><a href="#location" class="hover:text-white transition-colors">Location & Map</a></li>
+              <li><a href="#faq" class="hover:text-white transition-colors">FAQ</a></li>
+              <li><a href="#contact" class="hover:text-white transition-colors">Contact</a></li>
             </ul>
           </div>
 
-          <div>
-            <h4 class="font-bold text-white mb-3 text-xs uppercase tracking-wider">Contact Info</h4>
-            <ul class="space-y-2 text-xs text-slate-400">
-              <li>Phone: <a :href="`tel:${businessPhoneUri}`" class="text-white hover:text-teal-400">{{ businessPhone }}</a></li>
-              <li>Location: H-13 Islamabad, Pakistan</li>
-              <li>Landmark: Opp. Golden Era Hostel</li>
-            </ul>
+          <!-- Col 3: Hours Summary -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-white">Opening Timings</h3>
+            <div class="text-xs text-slate-400 space-y-1.5">
+              <p><strong class="text-slate-200">Mon – Thu:</strong> 11:00 AM – 10:00 PM</p>
+              <p><strong class="text-slate-200">Sat – Sun:</strong> 11:00 AM – 10:00 PM</p>
+              <p class="text-rose-400"><strong class="text-rose-400">Friday:</strong> Closed</p>
+            </div>
           </div>
 
-          <div>
-            <h4 class="font-bold text-white mb-3 text-xs uppercase tracking-wider">Patient Portal</h4>
-            <p class="text-xs text-slate-400 mb-3">Schedule appointments online anytime.</p>
-            <a
-              :href="bookingUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-block px-4 py-2 rounded-lg bg-teal-600 text-white font-bold text-xs hover:bg-teal-500 transition-colors"
-            >
-              Book Online
-            </a>
+          <!-- Col 4: Address & Phone -->
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-white">Clinic Address</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              {{ formattedAddress }}
+            </p>
+            <p class="text-xs text-slate-300 font-semibold pt-1">
+              Phone: {{ businessPhone }}
+            </p>
           </div>
 
         </div>
 
-        <div class="flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <p>© {{ new Date().getFullYear() }} {{ businessTitle }}. All rights reserved.</p>
-          <p>H-13, Islamabad, Pakistan</p>
+          <p class="text-slate-600">Islamabad, Pakistan</p>
         </div>
       </div>
     </footer>
 
-    <!-- Mobile Sticky Action Bar -->
+    <!-- MOBILE STICKY ACTION BAR -->
     <div class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg">
-      <div class="grid grid-cols-2 gap-3">
-        <a
-          :href="`tel:${businessPhoneUri}`"
-          class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-slate-300 bg-white text-slate-800 font-bold text-sm"
+      <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+        <a 
+          :href="phoneTelHref" 
+          class="flex items-center justify-center gap-2 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-xs shadow-2xs"
         >
-          <UIcon name="i-lucide-phone" class="size-4 text-teal-600" />
-          <span>Call Now</span>
+          <UIcon name="i-lucide-phone" class="size-4 text-cyan-600" />
+          <span>Call Clinic</span>
         </a>
-        <a
-          :href="bookingUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-teal-600 text-white font-bold text-sm shadow-xs"
+        <a 
+          :href="appointmentUrl"
+          :target="appointmentUrl.startsWith('http') ? '_blank' : undefined"
+          :rel="appointmentUrl.startsWith('http') ? 'noopener noreferrer' : undefined"
+          class="flex items-center justify-center gap-2 py-2.5 rounded-lg bg-(--brand) text-white font-bold text-xs shadow-2xs"
         >
           <UIcon name="i-lucide-calendar" class="size-4" />
-          <span>Book Online</span>
+          <span>Book Slot</span>
         </a>
       </div>
     </div>
